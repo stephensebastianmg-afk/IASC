@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RiverWatch Routes: can you get through?</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#14232e;--muted:#4d6170;--line:#cfdbe3;--bg:#f3f7f9;--route:#1565ff;--bad:#c62828;--wet:#f9a825}
+*{box-sizing:border-box}
+body{margin:0;font:17px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;color:var(--ink);background:var(--bg);display:flex;height:100vh}
+aside{width:380px;max-width:42vw;overflow:auto;padding:20px;border-right:1px solid var(--line);background:#fff}
+h1{font-size:1.5rem;line-height:1.2;margin:0 0 4px}
+h2{font-size:1rem;margin:22px 0 8px}
+p{margin:0 0 8px;color:var(--muted)}
+select,label{font:inherit}
+select{width:100%;padding:10px;border:2px solid var(--ink);border-radius:6px;background:#fff}
+.result{margin-top:16px;padding:14px;border-left:8px solid var(--route);background:var(--bg)}
+.result.stop{border-color:var(--bad)}
+.result b{display:block;font-size:1.35rem}
+.report{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}
+.report input{width:22px;height:22px;flex:none;margin-top:3px}
+.report small{display:block;color:var(--muted)}
+#map{flex:1;min-height:300px}
+:focus-visible{outline:3px solid var(--route);outline-offset:2px}
+@media(max-width:760px){body{flex-direction:column-reverse;height:auto}aside{width:100%;max-width:none}#map{height:55vh;flex:none}}
+</style>
+</head>
+<body>
+<aside>
+  <h1>Can you get through?</h1>
+  <p>Flood-aware routes from Baywalk Mall to Taman Waduk Pluit, for the way you travel.</p>
+  <h2>How are you travelling?</h2>
+  <select id="mode" aria-label="Travel mode"></select>
+  <div class="result" id="result" aria-live="polite">Loading map…</div>
+  <h2>Flood reports</h2>
+  <p>Example messages written for this demo and read by an LLM. They are not live reports.</p>
+  <div id="reports"></div>
+  <h2>About the limits</h2>
+  <p>Depth limits come from our interviews in North Jakarta (10 wheelchair users and caregivers, 10 pedestrians). They are assumptions, not measured standards.</p>
+</aside>
+<div id="map" role="application" aria-label="Map with route"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+// Depth (cm) at which each traveller is blocked. Edit these to match your interviews.
+const LIMITS = {
+  wheelchair: {cm: 5,  label: "Wheelchair (blocked at 5 cm)"},
+  walkingCautious: {cm: 10, label: "Walking, cautious: elderly or with a child (10 cm)"},
+  walking: {cm: 40, label: "Walking (about knee height, 40 cm)"}
+};
+const $ = id => document.getElementById(id);
+let R, E, REPORTS, adj, S, T, map, layer;
+
+function buildGraph() {
+  adj = new Map();
+  E.forEach((e, i) => {
+    for (const [a, b] of [[e.u, e.v], [e.v, e.u]]) {
+      if (!adj.has(a)) adj.set(a, []);
+      adj.get(a).push({to: b, i});
+    }
+  });
+}
+function nearest(lat, lon) {
+  let best = null, bd = Infinity;
+  for (const k in R.nodes) {
+    const d = (R.nodes[k][0] - lat) ** 2 + (R.nodes[k][1] - lon) ** 2;
+    if (d < bd) { bd = d; best = Number(k); }
+  }
+  return best;
+}
+// Dijkstra's algorithm: a road is blocked once its water depth reaches the traveller's limit.
+function route(start, goal, depth, limit) {
+  const dist = new Map([[start, 0]]), prev = new Map(), h = [[0, start]];
+  const push = x => { h.push(x); let i = h.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (h[p][0] <= h[i][0]) break; [h[p], h[i]] = [h[i], h[p]]; i = p; } };
+  const pop = () => { const top = h[0], last = h.pop(); if (h.length) { h[0] = last; let i = 0; for (;;) { let c = 2 * i + 1; if (c >= h.length) break; if (c + 1 < h.length && h[c + 1][0] < h[c][0]) c++; if (h[i][0] <= h[c][0]) break; [h[i], h[c]] = [h[c], h[i]]; i = c; } } return top; };
+  while (h.length) {
+    const [d, n] = pop();
+    if (d > dist.get(n)) continue;
+    if (n === goal) break;
+    for (const {to, i} of adj.get(n) || []) {
+      if ((depth[i] || 0) >= limit) continue;
+      const nd = d + E[i].len;
+      if (nd < (dist.get(to) ?? Infinity)) { dist.set(to, nd); prev.set(to, [n, i]); push([nd, to]); }
+    }
+  }
+  if (!dist.has(goal)) return null;
+  const used = [];
+  for (let n = goal; n !== start;) { const [p, i] = prev.get(n); used.push(i); n = p; }
+  return {len: dist.get(goal), edges: used};
+}
+
+function update() {
+  const limit = LIMITS[$("mode").value].cm, depth = {}, blocked = new Set(), picked = [];
+  REPORTS.forEach((r, k) => {
+    if (!$("r" + k).checked) return;
+    picked.push(r);
+    E.forEach((e, i) => { if (e.name === r.street && r.depth_cm > (depth[i] || 0)) depth[i] = r.depth_cm; });
+    if (r.depth_cm >= limit) blocked.add(r.street);
+  });
+  const dry = route(S, T, {}, limit), now = route(S, T, depth, limit);
+  layer.clearLayers();
+  for (const i in depth) L.polyline(E[i].line, {color: depth[i] >= limit ? "#c62828" : "#f9a825", weight: 5}).bindTooltip(`${E[i].name}: ${depth[i]} cm`).addTo(layer);
+  if (now) now.edges.forEach(i => L.polyline(E[i].line, {color: "#1565ff", weight: 7}).addTo(layer));
+  [[S, "Start: " + R.start[0]], [T, "End: " + R.goal[0]]].forEach(([n, t]) => L.circleMarker(R.nodes[n], {radius: 9, color: "#14232e", fillColor: "#fff", fillOpacity: 1}).bindTooltip(t, {permanent: true}).addTo(layer));
+  const box = $("result"), names = [...blocked].join(", ");
+  if (!now) {
+    box.className = "result stop";
+    box.innerHTML = `<b>No safe route right now</b>${names ? `Too deep for this mode: ${names}. ` : ""}Wait, or ask someone for help.`;
+  } else {
+    box.className = "result";
+    const extra = dry ? Math.round(now.len - dry.len) : 0;
+    box.innerHTML = `<b>${(now.len / 1000).toFixed(2)} km</b>` +
+      (names ? `Avoid ${names}: water is too deep for this mode. ` : "No selected flood blocks this mode. ") +
+      (extra > 5 ? `This route is ${extra} m longer than on a dry day.` : "Same length as on a dry day.");
+  }
+}
+
+async function init() {
+  try {
+    [R, E, REPORTS] = await Promise.all([fetch("roads.json").then(r => r.json()), 0, fetch("examples.json").then(r => r.json())]);
+    E = R.edges;
+  } catch (err) {
+    $("result").textContent = "Could not load roads.json or examples.json. Run the Colab export and put both files next to index.html.";
+    return;
+  }
+  buildGraph();
+  S = nearest(R.start[1], R.start[2]); T = nearest(R.goal[1], R.goal[2]);
+  $("mode").innerHTML = Object.entries(LIMITS).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join("");
+  $("reports").innerHTML = REPORTS.map((r, k) => `<label class="report"><input type="checkbox" id="r${k}"><span>${r.message}<small>Read as: ${r.street || "street not found"}, ${r.depth_cm} cm</small></span></label>`).join("");
+  map = L.map("map").setView(R.nodes[S], 15);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {attribution: "&copy; OpenStreetMap contributors", maxZoom: 19}).addTo(map);
+  layer = L.layerGroup().addTo(map);
+  $("mode").onchange = update;
+  REPORTS.forEach((_, k) => $("r" + k).onchange = update);
+  update();
+}
+init();
+</script>
+</body>
+</html>
