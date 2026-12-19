@@ -3,25 +3,35 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RiverWatch Routes: can you get through?</title>
+<title>Clearway: can you get through?</title>
+<meta name="description" content="Flood-aware routes for wheelchair users and pedestrians in North Jakarta.">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
 <style>
-:root{--ink:#14232e;--muted:#4d6170;--line:#cfdbe3;--bg:#f3f7f9;--route:#1565ff;--bad:#c62828;--wet:#f9a825}
+:root{--ink:#0e2230;--muted:#4d6170;--line:#cfdbe3;--bg:#f3f6f8;--route:#1d5fd1;--bad:#c62828;--wet:#e8a317}
 *{box-sizing:border-box}
 body{margin:0;font:17px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;color:var(--ink);background:var(--bg);display:flex;height:100vh}
-aside{width:380px;max-width:42vw;overflow:auto;padding:20px;border-right:1px solid var(--line);background:#fff}
-h1{font-size:1.5rem;line-height:1.2;margin:0 0 4px}
-h2{font-size:1rem;margin:22px 0 8px}
+aside{width:400px;max-width:44vw;overflow:auto;padding:22px 22px 28px;border-right:1px solid var(--line);background:#fff}
+.brand{font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;color:var(--route)}
+h1{font-size:1.7rem;line-height:1.15;margin:4px 0 6px}
+h2{font-size:.95rem;letter-spacing:.06em;text-transform:uppercase;margin:24px 0 10px;color:var(--muted)}
 p{margin:0 0 8px;color:var(--muted)}
-select,label{font:inherit}
-select{width:100%;padding:10px;border:2px solid var(--ink);border-radius:6px;background:#fff}
-.result{margin-top:16px;padding:14px;border-left:8px solid var(--route);background:var(--bg)}
+.modes button{display:block;width:100%;text-align:left;padding:11px 14px;margin-bottom:8px;border:2px solid var(--line);border-radius:8px;background:#fff;font:inherit;color:var(--ink);cursor:pointer}
+.modes button b{display:block}
+.modes button span{font-size:.9rem;color:var(--muted)}
+.modes button[aria-checked=true]{border-color:var(--route);background:#eaf1fd}
+.result{margin-top:14px;padding:14px;border-left:8px solid var(--route);background:var(--bg);color:var(--ink)}
 .result.stop{border-color:var(--bad)}
-.result b{display:block;font-size:1.35rem}
+.result b{display:block;font-size:1.3rem;margin-bottom:2px}
+.compare{list-style:none;margin:0;padding:0}
+.compare li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--line)}
+.compare .ok{color:var(--route)}.compare .no{color:var(--bad)}
 .report{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}
 .report input{width:22px;height:22px;flex:none;margin-top:3px}
 .report small{display:block;color:var(--muted)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.9rem;color:var(--muted);margin-top:16px}
+.legend i{display:inline-block;width:26px;height:6px;border-radius:3px;margin-right:6px;vertical-align:middle}
+.foot{font-size:.85rem;margin-top:24px}
 #map{flex:1;min-height:300px}
 :focus-visible{outline:3px solid var(--route);outline-offset:2px}
 @media(max-width:760px){body{flex-direction:column-reverse;height:auto}aside{width:100%;max-width:none}#map{height:55vh;flex:none}}
@@ -29,16 +39,21 @@ select{width:100%;padding:10px;border:2px solid var(--ink);border-radius:6px;bac
 </head>
 <body>
 <aside>
+  <div class="brand">Clearway</div>
   <h1>Can you get through?</h1>
   <p>Flood-aware routes from Baywalk Mall to Taman Waduk Pluit, for the way you travel.</p>
   <h2>How are you travelling?</h2>
-  <select id="mode" aria-label="Travel mode"></select>
+  <div class="modes" id="modes" role="radiogroup" aria-label="Travel mode"></div>
   <div class="result" id="result" aria-live="polite">Loading map…</div>
+  <div class="legend"><span><i style="background:#1d5fd1"></i>Your route</span><span><i style="background:#c62828"></i>Too deep for you</span><span><i style="background:#e8a317"></i>Wet, still passable</span></div>
+  <h2>Same flood, every traveller</h2>
+  <ul class="compare" id="compare"></ul>
   <h2>Flood reports</h2>
-  <p>Example messages written for this demo and read by an LLM. They are not live reports.</p>
+  <p>Tick a report to flood that street. These are example messages, read by an LLM. They are not live reports.</p>
   <div id="reports"></div>
   <h2>About the limits</h2>
   <p>Depth limits come from our interviews in North Jakarta (10 wheelchair users and caregivers, 10 pedestrians). They are assumptions, not measured standards.</p>
+  <p class="foot">Map data © OpenStreetMap contributors. Built by Northshore Mobility for the International AI Startup Challenge.</p>
 </aside>
 <div id="map" role="application" aria-label="Map with route"></div>
 
@@ -46,12 +61,12 @@ select{width:100%;padding:10px;border:2px solid var(--ink);border-radius:6px;bac
 <script>
 // Depth (cm) at which each traveller is blocked. Edit these to match your interviews.
 const LIMITS = {
-  wheelchair: {cm: 5,  label: "Wheelchair (blocked at 5 cm)"},
-  walkingCautious: {cm: 10, label: "Walking, cautious: elderly or with a child (10 cm)"},
-  walking: {cm: 40, label: "Walking (about knee height, 40 cm)"}
+  wheelchair: {cm: 5, name: "Wheelchair", sub: "Blocked at 5 cm of water"},
+  walkingCautious: {cm: 10, name: "Walking, cautious", sub: "Elderly or with a child: blocked at 10 cm"},
+  walking: {cm: 40, name: "Walking", sub: "Blocked at about knee height, 40 cm"}
 };
 const $ = id => document.getElementById(id);
-let R, E, REPORTS, adj, S, T, map, layer;
+let R, E, REPORTS, adj, S, T, map, layer, mode = "wheelchair";
 
 function buildGraph() {
   adj = new Map();
@@ -92,47 +107,61 @@ function route(start, goal, depth, limit) {
 }
 
 function update() {
-  const limit = LIMITS[$("mode").value].cm, depth = {}, blocked = new Set(), picked = [];
+  const depth = {}, picked = [];
   REPORTS.forEach((r, k) => {
     if (!$("r" + k).checked) return;
     picked.push(r);
     E.forEach((e, i) => { if (e.name === r.street && r.depth_cm > (depth[i] || 0)) depth[i] = r.depth_cm; });
-    if (r.depth_cm >= limit) blocked.add(r.street);
   });
-  const dry = route(S, T, {}, limit), now = route(S, T, depth, limit);
+  const dry = route(S, T, {}, 1), res = {};
+  for (const k in LIMITS) res[k] = route(S, T, depth, LIMITS[k].cm);
+  $("compare").innerHTML = Object.entries(LIMITS).map(([k, v]) =>
+    `<li><span>${v.name}</span><b class="${res[k] ? "ok" : "no"}">${res[k] ? (res[k].len / 1000).toFixed(2) + " km" : "No safe route"}</b></li>`).join("");
+
+  const lim = LIMITS[mode].cm, now = res[mode];
+  const blocked = [...new Set(picked.filter(r => r.depth_cm >= lim && r.street).map(r => r.street))];
   layer.clearLayers();
-  for (const i in depth) L.polyline(E[i].line, {color: depth[i] >= limit ? "#c62828" : "#f9a825", weight: 5}).bindTooltip(`${E[i].name}: ${depth[i]} cm`).addTo(layer);
-  if (now) now.edges.forEach(i => L.polyline(E[i].line, {color: "#1565ff", weight: 7}).addTo(layer));
-  [[S, "Start: " + R.start[0]], [T, "End: " + R.goal[0]]].forEach(([n, t]) => L.circleMarker(R.nodes[n], {radius: 9, color: "#14232e", fillColor: "#fff", fillOpacity: 1}).bindTooltip(t, {permanent: true}).addTo(layer));
-  const box = $("result"), names = [...blocked].join(", ");
+  for (const i in depth) L.polyline(E[i].line, {color: depth[i] >= lim ? "#c62828" : "#e8a317", weight: 5}).bindTooltip(`${E[i].name}: ${depth[i]} cm`).addTo(layer);
+  if (now) now.edges.forEach(i => L.polyline(E[i].line, {color: "#1d5fd1", weight: 7}).addTo(layer));
+  [[S, "Start: " + R.start[0]], [T, "End: " + R.goal[0]]].forEach(([n, t]) =>
+    L.circleMarker(R.nodes[n], {radius: 9, color: "#0e2230", fillColor: "#fff", fillOpacity: 1}).bindTooltip(t, {permanent: true}).addTo(layer));
+  map.fitBounds(L.latLngBounds(now ? now.edges.flatMap(i => E[i].line) : [R.nodes[S], R.nodes[T]]), {padding: [50, 50]});
+
+  const box = $("result"), who = LIMITS[mode].name.toLowerCase(), names = blocked.join(", ");
   if (!now) {
     box.className = "result stop";
-    box.innerHTML = `<b>No safe route right now</b>${names ? `Too deep for this mode: ${names}. ` : ""}Wait, or ask someone for help.`;
+    box.innerHTML = `<b>No safe route right now</b>${names ? `Too deep for ${who}: ${names}. ` : ""}Wait for the water to drop, or ask someone nearby for help.`;
   } else {
     box.className = "result";
     const extra = dry ? Math.round(now.len - dry.len) : 0;
-    box.innerHTML = `<b>${(now.len / 1000).toFixed(2)} km</b>` +
-      (names ? `Avoid ${names}: water is too deep for this mode. ` : "No selected flood blocks this mode. ") +
-      (extra > 5 ? `This route is ${extra} m longer than on a dry day.` : "Same length as on a dry day.");
+    box.innerHTML = `<b>Route found: ${(now.len / 1000).toFixed(2)} km</b>` +
+      (names ? `Avoid ${names}: too deep for ${who}. ` : "None of the ticked floods blocks this route. ") +
+      (extra > 5 ? `${extra} m longer than on a dry day.` : "Same length as on a dry day.");
   }
+}
+
+function setMode(k) {
+  mode = k;
+  document.querySelectorAll("#modes button").forEach(b => b.setAttribute("aria-checked", b.dataset.k === k));
+  update();
 }
 
 async function init() {
   try {
-    [R, E, REPORTS] = await Promise.all([fetch("roads.json").then(r => r.json()), 0, fetch("examples.json").then(r => r.json())]);
+    [R, REPORTS] = await Promise.all([fetch("roads.json").then(r => r.json()), fetch("examples.json").then(r => r.json())]);
     E = R.edges;
   } catch (err) {
-    $("result").textContent = "Could not load roads.json or examples.json. Run the Colab export and put both files next to index.html.";
+    $("result").textContent = "Could not load roads.json or examples.json. Put both files next to index.html.";
     return;
   }
   buildGraph();
   S = nearest(R.start[1], R.start[2]); T = nearest(R.goal[1], R.goal[2]);
-  $("mode").innerHTML = Object.entries(LIMITS).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join("");
+  $("modes").innerHTML = Object.entries(LIMITS).map(([k, v]) => `<button type="button" role="radio" data-k="${k}" aria-checked="${k === mode}"><b>${v.name}</b><span>${v.sub}</span></button>`).join("");
+  document.querySelectorAll("#modes button").forEach(b => b.onclick = () => setMode(b.dataset.k));
   $("reports").innerHTML = REPORTS.map((r, k) => `<label class="report"><input type="checkbox" id="r${k}"><span>${r.message}<small>Read as: ${r.street || "street not found"}, ${r.depth_cm} cm</small></span></label>`).join("");
   map = L.map("map").setView(R.nodes[S], 15);
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {attribution: "&copy; OpenStreetMap contributors", maxZoom: 19}).addTo(map);
   layer = L.layerGroup().addTo(map);
-  $("mode").onchange = update;
   REPORTS.forEach((_, k) => $("r" + k).onchange = update);
   update();
 }
