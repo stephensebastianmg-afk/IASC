@@ -8,70 +8,99 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
 <style>
-:root{--ink:#0e2230;--muted:#4d6170;--line:#cfdbe3;--bg:#f3f6f8;--route:#1d5fd1;--bad:#c62828;--wet:#e8a317}
+:root{--ink:#0e2230;--muted:#4d6170;--line:#d6e1e8;--bg:#eef3f6;--route:#1d5fd1;--bad:#c62828;--wet:#e8a317}
 *{box-sizing:border-box}
-body{margin:0;font:17px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;color:var(--ink);background:var(--bg);display:flex;height:100vh}
-aside{width:400px;max-width:44vw;overflow:auto;padding:22px 22px 28px;border-right:1px solid var(--line);background:#fff}
-.brand{font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;color:var(--route)}
-h1{font-size:1.7rem;line-height:1.15;margin:4px 0 6px}
-h2{font-size:.95rem;letter-spacing:.06em;text-transform:uppercase;margin:24px 0 10px;color:var(--muted)}
+body{margin:0;font:17px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;color:var(--ink);background:var(--bg);display:flex;flex-direction:column;height:100vh}
+.top{background:var(--ink);color:#fff;padding:12px 24px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.brand{font-weight:700;font-size:1.4rem;letter-spacing:.02em;margin-right:14px}
+.tag{color:#9fb3c0}
+.chips span{display:inline-block;margin-left:8px;padding:3px 12px;border:1px solid #3b556a;border-radius:99px;font-size:.85rem;color:#cfe0ea}
+.strip{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:14px 24px 0}
+.mode{text-align:left;padding:12px 16px;border:2px solid var(--line);border-radius:12px;background:#fff;font:inherit;color:var(--ink);cursor:pointer}
+.mode[aria-checked=true]{border-color:var(--route);box-shadow:0 0 0 3px #d9e6fb}
+.mname{display:block;font-weight:700}
+.mstat{display:block;font-size:1.4rem;font-weight:700;line-height:1.3}
+.mstat.ok{color:var(--route)}.mstat.no{color:var(--bad)}
+.msub{display:block;font-size:.85rem;color:var(--muted)}
+.app{flex:1;display:flex;gap:14px;padding:14px 24px 24px;min-height:0}
+.mapwrap{flex:1;position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line);min-height:320px}
+#map{position:absolute;inset:0}
+.legend{position:absolute;left:12px;bottom:12px;z-index:1000;background:#fff;border-radius:10px;padding:8px 12px;font-size:.85rem;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 14px;max-width:calc(100% - 24px)}
+.legend i{display:inline-block;width:24px;height:6px;border-radius:3px;margin-right:6px;vertical-align:middle}
+aside{width:400px;overflow:auto;display:flex;flex-direction:column;gap:14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+h2{font-size:.9rem;letter-spacing:.07em;text-transform:uppercase;margin:0 0 10px;color:var(--muted)}
 p{margin:0 0 8px;color:var(--muted)}
-.modes button{display:block;width:100%;text-align:left;padding:11px 14px;margin-bottom:8px;border:2px solid var(--line);border-radius:8px;background:#fff;font:inherit;color:var(--ink);cursor:pointer}
-.modes button b{display:block}
-.modes button span{font-size:.9rem;color:var(--muted)}
-.modes button[aria-checked=true]{border-color:var(--route);background:#eaf1fd}
-.result{margin-top:14px;padding:14px;border-left:8px solid var(--route);background:var(--bg);color:var(--ink)}
-.result.stop{border-color:var(--bad)}
-.result b{display:block;font-size:1.3rem;margin-bottom:2px}
-.compare{list-style:none;margin:0;padding:0}
-.compare li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--line)}
-.compare .ok{color:var(--route)}.compare .no{color:var(--bad)}
-.report{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}
-.report input{width:22px;height:22px;flex:none;margin-top:3px}
-.report small{display:block;color:var(--muted)}
-.alert{margin:14px 0 0;padding:12px 14px;border-radius:8px;border:2px solid var(--line);background:#fff;color:var(--ink)}
+.alert{padding:12px 16px;border-radius:14px;border:2px solid var(--line);background:#fff;color:var(--ink)}
 .alert b{display:block}
 .alert.warn{border-color:var(--wet);background:#fff6e0}
 .alert small{display:block;color:var(--muted);margin-top:4px;font-size:.85rem;line-height:1.4}
-.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.9rem;color:var(--muted);margin-top:16px}
-.legend i{display:inline-block;width:26px;height:6px;border-radius:3px;margin-right:6px;vertical-align:middle}
-.foot{font-size:.85rem;margin-top:24px}
-#map{flex:1;min-height:300px}
+.result{padding:12px 14px;border-left:8px solid var(--route);background:var(--bg);color:var(--ink);border-radius:0 8px 8px 0}
+.result.stop{border-color:var(--bad)}
+.result b{display:block;font-size:1.3rem;margin-bottom:2px}
+.ghost{margin:10px 0;padding:8px 14px;border:2px solid var(--ink);border-radius:8px;background:#fff;font:inherit;font-weight:700;cursor:pointer}
+.steps{margin:0;padding-left:22px;max-height:210px;overflow:auto}
+.steps li{padding:3px 0}.steps span{color:var(--muted);white-space:nowrap}
+.sim label{display:block;font-weight:700;margin-top:6px}
+.sim select{width:100%;padding:9px;border:2px solid var(--line);border-radius:8px;font:inherit;background:#fff}
+.sim input{width:100%;accent-color:var(--route)}
+.report{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}
+.report input{width:22px;height:22px;flex:none;margin-top:3px}
+.report small{display:block;color:var(--muted)}
+.foot{font-size:.85rem}
+.pin{width:30px;height:30px;border-radius:50%;background:var(--ink);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;border:3px solid #fff;box-shadow:0 1px 6px #0006}
 :focus-visible{outline:3px solid var(--route);outline-offset:2px}
-@media(max-width:760px){body{flex-direction:column-reverse;height:auto}aside{width:100%;max-width:none}#map{height:55vh;flex:none}}
+@media(max-width:900px){body{height:auto}.strip{grid-template-columns:1fr;padding:12px 14px 0}.app{flex-direction:column;padding:12px 14px 20px}.mapwrap{height:55vh;flex:none}aside{width:100%}.top{padding:12px 14px}}
 </style>
 </head>
 <body>
-<aside>
-  <div class="brand">Clearway</div>
-  <h1>Can you get through?</h1>
-  <p>Flood-aware routes from Baywalk Mall to Taman Waduk Pluit, for the way you travel.</p>
-  <div class="alert" id="alert" hidden></div>
-  <h2>How are you travelling?</h2>
-  <div class="modes" id="modes" role="radiogroup" aria-label="Travel mode"></div>
-  <div class="result" id="result" aria-live="polite">Loading map…</div>
-  <div class="legend"><span><i style="background:#1d5fd1"></i>Your route</span><span><i style="background:#c62828"></i>Too deep for you</span><span><i style="background:#e8a317"></i>Wet, still passable</span></div>
-  <h2>Same flood, every traveller</h2>
-  <ul class="compare" id="compare"></ul>
-  <h2>Flood reports</h2>
-  <p>Tick a report to flood that street. These are example messages, read by an LLM. They are not live reports.</p>
-  <div id="reports"></div>
-  <h2>About the limits</h2>
-  <p>Depth limits come from our interviews in North Jakarta (10 wheelchair users and caregivers, 10 pedestrians). They are assumptions, not measured standards.</p>
-  <p class="foot">Map data © OpenStreetMap contributors. Built by Northshore Mobility for the International AI Startup Challenge.</p>
-</aside>
-<div id="map" role="application" aria-label="Map with route"></div>
+<header class="top">
+  <div><span class="brand">Clearway</span><span class="tag">Can you get through?</span></div>
+  <div class="chips"><span>Prototype</span><span>Pluit, North Jakarta</span></div>
+</header>
+<section class="strip" id="modes" role="radiogroup" aria-label="Travel mode"></section>
+<div class="app">
+  <div class="mapwrap">
+    <div id="map" role="application" aria-label="Map with route"></div>
+    <div class="legend"><span><i style="background:#1d5fd1"></i>Your route</span><span><i style="background:#c62828"></i>Too deep for you</span><span><i style="background:#e8a317"></i>Wet, still passable</span></div>
+  </div>
+  <aside>
+    <div class="alert" id="alert" hidden></div>
+    <div class="card">
+      <h2>Your route</h2>
+      <div class="result" id="result" aria-live="polite">Loading map…</div>
+      <button type="button" class="ghost" id="speak">Read aloud</button>
+      <ol class="steps" id="steps"></ol>
+    </div>
+    <div class="card">
+      <h2>Add a flood</h2>
+      <div class="sim">
+        <label for="simStreet">Street</label><select id="simStreet"></select>
+        <label for="simCm">Water depth: <span id="simVal">0 cm</span></label>
+        <input type="range" id="simCm" min="0" max="60" step="5" value="0">
+      </div>
+      <h2 style="margin-top:16px">Or try an example message</h2>
+      <p>Example messages written for this demo and read by an LLM. They are not live reports.</p>
+      <div id="reports"></div>
+    </div>
+    <div class="card">
+      <h2>About this demo</h2>
+      <p>Depth limits come from our interviews in North Jakarta (10 wheelchair users and caregivers, 10 pedestrians). They are assumptions, not measured standards. A flood applies to a whole street at once.</p>
+      <p class="foot">Map data © OpenStreetMap contributors. Built by Northshore Mobility for the International AI Startup Challenge.</p>
+    </div>
+  </aside>
+</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 // Depth (cm) at which each traveller is blocked. Edit these to match your interviews.
 const LIMITS = {
   wheelchair: {cm: 5, name: "Wheelchair", sub: "Blocked at 5 cm of water"},
-  walkingCautious: {cm: 10, name: "Walking, cautious", sub: "Elderly or with a child: blocked at 10 cm"},
-  walking: {cm: 40, name: "Walking", sub: "Blocked at about knee height, 40 cm"}
+  walkingCautious: {cm: 10, name: "Walking, cautious", sub: "Elderly or with a child: 10 cm"},
+  walking: {cm: 40, name: "Walking", sub: "About knee height: 40 cm"}
 };
 const $ = id => document.getElementById(id);
-let R, E, REPORTS, adj, S, T, map, layer, mode = "wheelchair";
+let R, E, REPORTS, adj, S, T, map, layer, mode = "wheelchair", speech = "";
 
 function buildGraph() {
   adj = new Map();
@@ -108,41 +137,59 @@ function route(start, goal, depth, limit) {
   if (!dist.has(goal)) return null;
   const used = [];
   for (let n = goal; n !== start;) { const [p, i] = prev.get(n); used.push(i); n = p; }
-  return {len: dist.get(goal), edges: used};
+  return {len: dist.get(goal), edges: used.reverse()};
 }
+// Turn a list of road pieces into "street, metres" steps, merging pieces with the same name.
+function steps(edges) {
+  const out = [];
+  edges.forEach(i => {
+    const n = E[i].name || "Unnamed path", last = out[out.length - 1];
+    if (last && last.n === n) last.m += E[i].len; else out.push({n, m: E[i].len});
+  });
+  return out;
+}
+const pin = (ll, t, txt) => L.marker(ll, {icon: L.divIcon({className: "", html: `<div class="pin">${t}</div>`, iconSize: [30, 30], iconAnchor: [15, 15]})}).bindTooltip(txt);
 
 function update() {
-  const depth = {}, picked = [];
-  REPORTS.forEach((r, k) => {
-    if (!$("r" + k).checked) return;
-    picked.push(r);
-    E.forEach((e, i) => { if (e.name === r.street && r.depth_cm > (depth[i] || 0)) depth[i] = r.depth_cm; });
-  });
-  const dry = route(S, T, {}, 1), res = {};
-  for (const k in LIMITS) res[k] = route(S, T, depth, LIMITS[k].cm);
-  $("compare").innerHTML = Object.entries(LIMITS).map(([k, v]) =>
-    `<li><span>${v.name}</span><b class="${res[k] ? "ok" : "no"}">${res[k] ? (res[k].len / 1000).toFixed(2) + " km" : "No safe route"}</b></li>`).join("");
+  const depth = {}, picked = REPORTS.filter((r, k) => $("r" + k).checked);
+  const sim = {street: $("simStreet").value, depth_cm: Number($("simCm").value)};
+  $("simVal").textContent = sim.depth_cm + " cm";
+  if (sim.depth_cm > 0 && sim.street) picked.push(sim);
+  picked.forEach(r => E.forEach((e, i) => { if (e.name === r.street && r.depth_cm > (depth[i] || 0)) depth[i] = r.depth_cm; }));
 
+  const dry = route(S, T, {}, 1), res = {};
+  for (const k in LIMITS) {
+    res[k] = route(S, T, depth, LIMITS[k].cm);
+    const el = document.querySelector(`#modes [data-k="${k}"] .mstat`);
+    el.className = "mstat " + (res[k] ? "ok" : "no");
+    el.textContent = res[k] ? (res[k].len / 1000).toFixed(2) + " km" : "No safe route";
+  }
   const lim = LIMITS[mode].cm, now = res[mode];
   const blocked = [...new Set(picked.filter(r => r.depth_cm >= lim && r.street).map(r => r.street))];
   layer.clearLayers();
-  for (const i in depth) L.polyline(E[i].line, {color: depth[i] >= lim ? "#c62828" : "#e8a317", weight: 5}).bindTooltip(`${E[i].name}: ${depth[i]} cm`).addTo(layer);
-  if (now) now.edges.forEach(i => L.polyline(E[i].line, {color: "#1d5fd1", weight: 7}).addTo(layer));
-  [[S, "Start: " + R.start[0]], [T, "End: " + R.goal[0]]].forEach(([n, t]) =>
-    L.circleMarker(R.nodes[n], {radius: 9, color: "#0e2230", fillColor: "#fff", fillOpacity: 1}).bindTooltip(t, {permanent: true}).addTo(layer));
+  for (const i in depth) L.polyline(E[i].line, {color: depth[i] >= lim ? "#c62828" : "#e8a317", weight: 6}).bindTooltip(`${E[i].name}: ${depth[i]} cm`).addTo(layer);
+  if (now) {
+    const pts = now.edges.flatMap(i => E[i].line);
+    L.polyline(pts, {color: "#fff", weight: 12}).addTo(layer);
+    L.polyline(pts, {color: "#1d5fd1", weight: 7}).addTo(layer);
+  }
+  pin(R.nodes[S], "A", R.start[0]).addTo(layer); pin(R.nodes[T], "B", R.goal[0]).addTo(layer);
   map.fitBounds(L.latLngBounds(now ? now.edges.flatMap(i => E[i].line) : [R.nodes[S], R.nodes[T]]), {padding: [50, 50]});
 
   const box = $("result"), who = LIMITS[mode].name.toLowerCase(), names = blocked.join(", ");
   if (!now) {
     box.className = "result stop";
     box.innerHTML = `<b>No safe route right now</b>${names ? `Too deep for ${who}: ${names}. ` : ""}Wait for the water to drop, or ask someone nearby for help.`;
+    $("steps").innerHTML = "";
   } else {
     box.className = "result";
     const extra = dry ? Math.round(now.len - dry.len) : 0;
     box.innerHTML = `<b>Route found: ${(now.len / 1000).toFixed(2)} km</b>` +
-      (names ? `Avoid ${names}: too deep for ${who}. ` : "None of the ticked floods blocks this route. ") +
+      (names ? `Avoid ${names}: too deep for ${who}. ` : "No flood on your route yet. ") +
       (extra > 5 ? `${extra} m longer than on a dry day.` : "Same length as on a dry day.");
+    $("steps").innerHTML = steps(now.edges).map(s => `<li>${s.n} <span>${Math.round(s.m)} m</span></li>`).join("");
   }
+  speech = `${LIMITS[mode].name}. ${box.textContent}`;
 }
 
 async function riverwatch() {
@@ -176,7 +223,7 @@ async function riverwatch() {
 
 function setMode(k) {
   mode = k;
-  document.querySelectorAll("#modes button").forEach(b => b.setAttribute("aria-checked", b.dataset.k === k));
+  document.querySelectorAll("#modes .mode").forEach(b => b.setAttribute("aria-checked", b.dataset.k === k));
   update();
 }
 
@@ -190,13 +237,22 @@ async function init() {
   }
   buildGraph();
   S = nearest(R.start[1], R.start[2]); T = nearest(R.goal[1], R.goal[2]);
-  $("modes").innerHTML = Object.entries(LIMITS).map(([k, v]) => `<button type="button" role="radio" data-k="${k}" aria-checked="${k === mode}"><b>${v.name}</b><span>${v.sub}</span></button>`).join("");
-  document.querySelectorAll("#modes button").forEach(b => b.onclick = () => setMode(b.dataset.k));
+  $("modes").innerHTML = Object.entries(LIMITS).map(([k, v]) => `<button type="button" class="mode" role="radio" data-k="${k}" aria-checked="${k === mode}"><span class="mname">${v.name}</span><span class="mstat">…</span><span class="msub">${v.sub}</span></button>`).join("");
+  document.querySelectorAll("#modes .mode").forEach(b => b.onclick = () => setMode(b.dataset.k));
   $("reports").innerHTML = REPORTS.map((r, k) => `<label class="report"><input type="checkbox" id="r${k}"><span>${r.message}<small>Read as: ${r.street || "street not found"}, ${r.depth_cm} cm</small></span></label>`).join("");
+  const dry = route(S, T, {}, 1), names = new Set(REPORTS.map(r => r.street).filter(Boolean));
+  if (dry) dry.edges.forEach(i => { if (E[i].name) names.add(E[i].name); });
+  $("simStreet").innerHTML = [...names].sort().map(n => `<option>${n}</option>`).join("");
   map = L.map("map").setView(R.nodes[S], 15);
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {attribution: "&copy; OpenStreetMap contributors", maxZoom: 19}).addTo(map);
   layer = L.layerGroup().addTo(map);
   REPORTS.forEach((_, k) => $("r" + k).onchange = update);
+  $("simStreet").onchange = update; $("simCm").oninput = update;
+  $("speak").onclick = () => {
+    if (!("speechSynthesis" in window)) return;
+    if (speechSynthesis.speaking) { speechSynthesis.cancel(); return; }
+    speechSynthesis.speak(new SpeechSynthesisUtterance(speech));
+  };
   update();
   riverwatch();
 }
