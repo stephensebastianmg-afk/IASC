@@ -1,0 +1,42 @@
+/* Clearway look. Loaded last on every page, on top of theme.css. */
+@import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&display=swap");
+:root,:root[data-theme=light]{--paper:#f3f7fb;--panel:#fff;--ink:#0a1a2b;--muted:#4a5f73;--line:#d8e3ee;--water:#0766c6;--deep:#061424;--on-deep:#eef6ff;--on-deep-muted:#a9c2da;--wet:#ffc43d}
+:root[data-theme=dark]{--paper:#07111d;--panel:#0e1d2e;--ink:#eaf3fc;--muted:#9cb3c9;--line:#223a52;--water:#55c2ff;--deep:#040d18}
+:root{--display:"Bricolage Grotesque",system-ui,sans-serif;--shadow:0 1px 2px #06142414,0 12px 32px -12px #06142433}
+html body .bg,html body .ruler,html body svg.wave{display:none}
+
+html body .site{position:sticky;top:0;z-index:1200;border-bottom:1px solid #ffffff1a}
+html body .logo{font-weight:800;font-size:1.65rem;letter-spacing:-.03em}
+html body .site nav a{font-weight:400;border-bottom-width:2px}
+html body .site nav a[aria-current=page]{font-weight:700;border-color:#4cc2ff}
+html body .btn{border-radius:99px;border-width:1.5px;padding:10px 22px;transition:transform .15s,background .15s}
+html body .btn.small{padding:6px 14px}
+html body .btn:hover{transform:translateY(-1px)}
+html body .btn.main{background:var(--water);border-color:var(--water);color:#fff}
+html body[data-page] .btn.main:hover{background:#0a84ff;border-color:#0a84ff;color:#fff}
+[data-theme=dark] body .btn.main{color:#04101c}
+
+/* home: dark hero with a street-grid glow */
+html body[data-page=home] main>.wrap:first-child{max-width:none;padding:0 28px;color:#eef6ff;
+  --ink:#eef6ff;--muted:#a9c2da;--line:#24425f;--panel:#0d2238;--paper:#061424;--water:#4cc2ff;
+  background:radial-gradient(900px 520px at 80% 20%,#0b63b866,transparent 70%),linear-gradient(#ffffff0a 1px,transparent 1px) 0 0/48px 48px,linear-gradient(90deg,#ffffff0a 1px,transparent 1px) 0 0/48px 48px,#061424}
+html body[data-page=home] .hero{max-width:1180px;margin:0 auto;padding:72px 0 88px}
+html body[data-page=home] h1{font-weight:800;font-size:clamp(3.4rem,8vw,6.8rem);letter-spacing:-.045em;line-height:.93}
+html body[data-page=home] .lede{color:#c4d8ec}
+html body[data-page=home] .hero .btn.main{background:#ffc43d;border-color:#ffc43d;color:#061424;font-size:1.1rem;padding:14px 30px}
+html body[data-page=home] .gauge{background:#f3f7fb;border-radius:28px;padding:22px;box-shadow:0 40px 80px -30px #000c;--ink:#0a1a2b;--muted:#4a5f73;--line:#d8e3ee;--paper:#f3f7fb;--panel:#fff;--water:#0766c6}
+html body[data-page] h2{font-weight:800;letter-spacing:-.025em}
+
+/* map page */
+html body[data-page=app] .mapwrap{border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow)}
+html body[data-page=app] .panel{background:transparent;border:0;display:flex;flex-direction:column;gap:12px;padding-right:4px}
+html body[data-page=app] .sec{background:var(--panel);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);flex:none}
+html body[data-page=app] h2{font-size:1.3rem}
+html body[data-page=app] :is(.mode,.tool,.result,.mapsearch input,.legend,.status,textarea.field){border-radius:14px}
+html body[data-page=app] :is(.mapsearch input,.legend){border:1px solid var(--line);box-shadow:var(--shadow)}
+html body[data-page=app] :is(.mode,.tool){border-width:1.5px}
+html body[data-page=app] :is(.mode,.tool)[aria-checked=true]{border-color:var(--water);box-shadow:0 0 0 3px #0a84ff33;background:color-mix(in srgb,var(--water) 9%,var(--panel))}
+html body[data-page=app] .result{border-left-width:6px}
+html body textarea.field{border:1.5px solid var(--line);padding:10px 12px;font:inherit;background:var(--paper);color:var(--ink);margin:6px 0}
+html body dialog.fw{border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow)}
+@media(max-width:700px){html body[data-page=home] main>.wrap:first-child{padding:0 16px}html body[data-page=home] .hero{padding:40px 0 56px}}
