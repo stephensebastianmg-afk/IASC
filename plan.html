@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<title>Who's trapped | Clearway</title>
+<meta name="description" content="See which streets lose their way to safety in a flood, and which streets to protect first.">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Big+Shoulders+Display:wght@700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="theme.css">
+<script src="site.js"></script>
+<script src="i18n.js"></script>
+<style>
+.wrap{max-width:1500px;margin:0 auto;padding:0 24px 50px}
+h1,h2,.num{font-family:var(--display)}
+h1{font-weight:900;font-size:clamp(2.8rem,5vw,4.2rem);line-height:.95;margin:28px 0 8px}
+h2{font-weight:800;font-size:1.7rem;line-height:1;margin:0 0 10px}
+.intro{max-width:70ch;margin:0 0 18px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:1fr 440px;gap:18px;align-items:start}
+.mapwrap{position:relative;height:74vh;min-height:520px;border:3px solid var(--ink);border-radius:3px;overflow:hidden;position:sticky;top:12px}
+#map{position:absolute;inset:0}
+[data-theme=dark] .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.88) contrast(.92) saturate(.65)}
+[data-theme=dark] .leaflet-container{background:#0b1a22}
+.legend{position:absolute;left:10px;bottom:10px;z-index:1000;background:var(--panel);border:2px solid var(--ink);padding:6px 12px;font-size:.85rem;display:flex;flex-wrap:wrap;gap:4px 14px;max-width:calc(100% - 20px)}
+.legend i{display:inline-block;width:22px;height:6px;margin-right:6px;vertical-align:middle}
+.panel{background:var(--panel);border:3px solid var(--ink);border-radius:3px}
+.sec{padding:16px 18px}.sec+.sec{border-top:2px dashed var(--line)}
+.sec p{margin:0 0 8px;color:var(--muted);font-size:.95rem}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.tool[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+label{font-weight:700;display:block;margin-top:6px}
+input[type=range],select{width:100%;accent-color:var(--water)}
+select{padding:8px;border:2px solid var(--line);border-radius:3px;font:inherit;background:var(--paper);color:var(--ink)}
+.sec p.answer{font:800 1.75rem/1.15 var(--display);color:var(--ink)!important;margin:0 0 12px!important}
+.stat{display:flex;justify-content:space-between;gap:10px;align-items:baseline;padding:8px 0;border-top:1px solid var(--line)}
+.num{font-weight:900;font-size:1.35rem;line-height:1.1;text-align:right;color:var(--water)}.num.bad{color:var(--bad)}
+ol{margin:8px 0 0;padding-left:22px}ol li{padding:4px 0}
+ol button{background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline;text-underline-offset:3px;text-align:left}
+@media(max-width:700px){.grid .mapwrap{height:auto;min-height:0}.grid #map{position:relative;height:52vh;min-height:320px}.grid .legend{position:static;max-width:none;border-width:2px 0 0}}
+@media(max-width:1000px){.legend{bottom:24px}.grid{grid-template-columns:1fr}.mapwrap{position:relative;top:0;height:60vh;min-height:380px}.wrap{padding:0 14px 40px}}
+</style>
+</head>
+<body data-page="plan">
+<div id="site-header"></div>
+<main class="wrap">
+  <h1>Who's trapped?</h1>
+  <p class="intro">Your street can be dry and you can still be stuck, because every way out is flooded. Yellow streets on the map are where that happens.</p>
+  <div class="grid">
+    <div class="mapwrap">
+      <div id="map" role="application" aria-label="Map of streets that can or cannot reach a safe place"></div>
+      <div class="legend"><span><i style="background:var(--water)"></i>Can get out</span><span><i style="background:var(--wet)"></i>Dry but trapped</span><span><i style="background:var(--bad)"></i>Flooded</span><span>★ Safe place</span></div>
+    </div>
+    <div class="panel">
+      <section class="sec">
+        <p id="answer" class="answer" role="status">Loading…</p>
+        <div id="stats"></div>
+        <label for="who">Colour the map for</label><select id="who"></select>
+      </section>
+      <section class="sec">
+        <h2>Try it</h2>
+        <div class="row"><button type="button" class="btn small main" id="example">Show an example flood</button><button type="button" class="btn small" id="clear">Remove floods</button></div>
+        <p id="msg" role="status" style="margin-top:10px"></p>
+        <label>A tap on the map adds</label>
+        <div class="row" id="tools"><button type="button" class="btn small tool" data-t="flood" aria-pressed="true">Water</button><button type="button" class="btn small tool" data-t="safe" aria-pressed="false">A safe place</button></div>
+        <label for="cm">How deep: <span id="cmVal">25 cm</span></label><input type="range" id="cm" min="1" max="150" value="25">
+        <details class="more"><summary>Wide or moving water</summary>
+          <label for="rad">Reaches <span id="radVal">60 m</span> from where you tap</label><input type="range" id="rad" min="15" max="200" step="5" value="60">
+          <label for="flow">Is it moving?</label><select id="flow"><option value="0">No, it is still</option><option value="0.5">Yes, slower than you walk</option><option value="1.5">Yes, faster than you walk</option></select>
+        </details>
+      </section>
+      <section class="sec">
+        <details class="more"><summary>Which street or path matters most?</summary>
+          <p>The one that would trap the most other streets if it flooded next. That is where to clear drains or watch the water first.</p>
+          <div class="row"><button type="button" class="btn small main" id="rank">Find it</button></div>
+          <ol id="ranking"></ol>
+        </details>
+        <details class="more"><summary>Use a different area or safe places</summary>
+          <div class="row"><button type="button" class="btn small" id="demo">Jakarta demo</button><button type="button" class="btn small" id="mine">My last map area</button><button type="button" class="btn small" id="find">Find safe places</button><button type="button" class="btn small" id="noSafe">Clear safe places</button></div>
+        </details>
+        <details class="more"><summary>What counts as safe?</summary>
+          <p>A street is fine if you can get from it to any star. The stars are hospitals, schools or places you choose. Nobody has checked that they are open or usable in a flood. The two stars in the demo are pretend ones at ordinary street corners.</p>
+        </details>
+      </section>
+    </div>
+  </div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="core.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = t => String(t).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+let G = null, safe = [], floods = [], barriers = [], tool = "flood", map, roads, marks, isDemo = true, shown = null;
+const say = t => $("msg").textContent = t;
+
+function load(raw, demo) {
+  G = makeGraph(raw); safe = []; floods = []; barriers = []; isDemo = demo; $("ranking").innerHTML = "";
+  const xs = G.edges.map(e => e.line[0][0]), ys = G.edges.map(e => e.line[0][1]);
+  const min = a => a.reduce((m, v) => Math.min(m, v), Infinity), max = a => a.reduce((m, v) => Math.max(m, v), -Infinity);
+  map.invalidateSize(); map.fitBounds([[min(xs), min(ys)], [max(xs), max(ys)]], {padding: [6, 6]});
+}
+async function loadDemo() {
+  try {
+    const R = await fetch("roads.json").then(r => r.json());
+    load({nodes: R.nodes, edges: R.edges}, true);
+    // two example "safe places" so there is something to see; replace them with real shelters
+    safe = [[R.start[1], R.start[2]], [-6.1188, 106.7898]].map((p, k) => ({at: p, name: `Pretend safe place ${k + 1}`}));
+    floods = []; barriers = [];
+    setTool("flood");
+    if (useMarks([R.start[1], R.start[2]], "demo") && floods.length) return;
+    draw(); await example("Jalan Hiu Raya");
+  } catch (e) { say("Could not load the demo files."); }
+}
+function loadMine() {
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem("fw_area")); } catch (e) {}
+  if (!saved) return say("No saved area yet. Load a place on the Map page first.");
+  load(saved.raw, false); setTool("safe"); say(""); if (!useMarks([saved.lat, saved.lon])) draw(); findSafe();
+}
+// show the water you marked on the route map, if it was for this same area
+function useMarks(centre, area) {
+  let p;
+  try { p = new URLSearchParams(JSON.parse(localStorage.getItem("fw_last")) || ""); } catch (e) { return false; }
+  const a = p.get("area") || "";
+  if (area ? a !== area : !(dist(centre, a.split(",").map(Number)) < 300)) return false;
+  const marks = (p.get("f") || "").split(";").filter(Boolean).map(t => t.split(",").map(Number))
+    .map(([lat, lon, r, cm, m, v]) => ({lat, lon, r, cm, v: v || 0, t: m * 60000})).filter(f => f.cm > 0 && Date.now() - f.t < 24 * 3600e3);
+  const bars = (p.get("bar") || "").split(";").filter(Boolean).map(t => t.split(",").map(Number)).map(([lat, lon, all]) => ({lat, lon, all: all === 1}));
+  if (!marks.length && !bars.length) return false;
+  floods = marks; barriers = bars; draw(); say("Showing what you marked on the route map."); return true;
+}
+async function findSafe() {
+  if (!G) return;
+  const b = map.getBounds(), box = [b.getSouth(), b.getWest(), b.getNorth(), b.getEast()].map(v => v.toFixed(5)).join(",");
+  say("Looking for hospitals, clinics, schools and community centres…");
+  const q = `[out:json][timeout:25];nwr["amenity"~"^(hospital|clinic|school|community_centre)$"](${box});out center 60;`;
+  try {
+    const r = await fetch("https://overpass-api.de/api/interpreter", {method: "POST", body: "data=" + encodeURIComponent(q)});
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const found = (await r.json()).elements.map(e => ({at: [e.lat ?? e.center?.lat, e.lon ?? e.center?.lon], name: e.tags?.name || e.tags?.amenity}))
+      .filter(p => Number.isFinite(p.at[0]) && roadDistance(G, p.at) < 80);
+    if (!found.length) return say("None found near the roads shown. Tap the map to add your own.");
+    safe = found; say(`${found.length} safe places added from OpenStreetMap. Now tap a street to add water.`); setTool("flood"); $("ranking").innerHTML = ""; draw();
+  } catch (e) { say("Could not search OpenStreetMap (" + e.message + "). Tap the map to add places yourself."); }
+}
+const sources = () => safe.map(p => nearestNode(G, p.at));
+
+const far = m => m >= 1000 ? (m / 1000).toFixed(1) + " km" : Math.round(m) + " m";
+const GROUP = {wheelchair: "wheelchair users", walkingCautious: "cautious walkers", walking: "walkers"};
+// one plain sentence saying what the flood does
+function answer(res) {
+  if (!floods.length) return "No water yet. Tap a street, or show the example flood.";
+  const stuck = Object.keys(res).filter(k => res[k].lostM > 0), free = Object.keys(res).filter(k => !res[k].lostM);
+  if (!stuck.length) return "Nobody is trapped. Every dry street still has a way to a safe place.";
+  const join = list => list.map(k => GROUP[k]).join(" and "), cap = t => t[0].toUpperCase() + t.slice(1);
+  if (!free.length) return "Everyone is trapped somewhere: wheelchair users, cautious walkers and walkers.";
+  return `${cap(join(stuck))} are trapped on some dry streets. ${cap(join(free))} can still get out.`;
+}
+function draw() {
+  const L_ = FW.limits(), keys = Object.keys(L_), who = $("who").value || "wheelchair";
+  roads.clearLayers(); marks.clearLayers();
+  safe.forEach(p => L.marker(p.at, {icon: L.divIcon({className: "", html: '<div style="font-size:26px;line-height:26px;color:#f2c230;text-shadow:0 0 3px #10202b,0 0 3px #10202b">★</div>', iconSize: [26, 26]})}).bindTooltip(esc(p.name)).addTo(marks));
+  floods.forEach(f => L.circle([f.lat, f.lon], {radius: f.r, color: FW.cssVar("--bad"), weight: 1, fillOpacity: .1}).addTo(marks));
+  barriers.forEach(b => L.marker([b.lat, b.lon], {interactive: false, icon: L.divIcon({className: "", html: '<div style="font:900 20px/20px system-ui;color:#d2362f;text-align:center;text-shadow:0 0 3px #fff,0 0 3px #fff">✕</div>', iconSize: [20, 20]})}).addTo(marks));
+  if (!safe.length) { L.polyline(G.edges.map(e => e.line), {color: FW.cssVar("--muted"), weight: 2}).addTo(roads); $("stats").innerHTML = ""; $("answer").textContent = "First tap the map to add a safe place."; return; }
+  const src = sources(), res = Object.fromEntries(keys.map(k => [k, cutOff(G, src, floods, L_[k], blocks(barriers, L_[k]))])), r = res[who];
+  const pick = test => G.edges.filter((e, i) => test(i)).map(e => e.line);
+  [["--water", i => !r.lost.has(i) && !r.flooded.has(i), 2], ["--wet", i => r.lost.has(i), 5], ["--bad", i => r.flooded.has(i), 5]]
+    .forEach(([c, test, w]) => L.polyline(pick(test), {color: FW.cssVar(c), weight: w}).addTo(roads));
+  $("stats").innerHTML = keys.map(k => { const m = res[k].lostM;
+    return `<div class="stat"><b>${L_[k].name}</b><span class="num${m ? " bad" : ""}">${m ? far(m) + " trapped" : "Can get out"}</span></div>`; }).join("");
+  $("answer").textContent = answer(res);
+}
+function setTool(t) { tool = t; document.querySelectorAll(".tool").forEach(b => b.setAttribute("aria-pressed", b.dataset.t === t)); }
+
+async function rank() {
+  if (!safe.length) return say("Add a safe place first.");
+  const who = FW.limits()[$("who").value];
+  $("ranking").innerHTML = "<li>Testing every street and path…</li>"; $("rank").disabled = true;
+  await new Promise(r => setTimeout(r, 30));
+  const list = criticalStreets(G, sources(), floods, who, Math.max(who.cm, Number($("cm").value)), 8, blocks(barriers, who));
+  $("ranking").innerHTML = list.length ? list.map(s => `<li><button type="button" data-name="${esc(s.name)}" data-section="${s.section ?? ""}">${esc(s.name)}</button>: would trap ${far(s.strandedM)} of other street</li>`).join("")
+    : "<li>No single street would trap others. There are other ways round.</li>";
+  $("ranking").querySelectorAll("button").forEach(b => b.onclick = () => {
+    const sec = b.dataset.section;
+    const lines = G.edges.filter(e => sec === "" ? e.name === b.dataset.name : e.section === Number(sec)).map(e => e.line);
+    if (shown) shown.remove();
+    shown = L.polyline(lines, {color: "#b0179b", weight: 8}).addTo(map); map.fitBounds(shown.getBounds(), {maxZoom: 17});
+  });
+  $("rank").disabled = false;
+}
+
+// floods the street whose loss would strand the most others, so the effect is visible at a glance
+async function example(known) {
+  if (!G) return;
+  if (!safe.length) return say("Add a safe place first.");
+  say("Working it out…");
+  await new Promise(r => setTimeout(r, 30));
+  const worst = typeof known === "string" && G.edges.some(e => e.name === known) ? {name: known}      // skips a slow search on opening
+    : criticalStreets(G, sources(), [], FW.limits().walkingCautious, 30, 1)[0];
+  if (!worst) return say("No single street here would trap others. Tap the map to add water yourself.");
+  floods = [];
+  G.edges.filter(e => e.name === worst.name).forEach(e => e.line.forEach(p => {
+    if (!floods.some(f => dist([f.lat, f.lon], p) < 40)) floods.push({lat: p[0], lon: p[1], r: 25, cm: 25, v: 0});
+  }));
+  $("ranking").innerHTML = ""; draw();
+  say(`Made-up flood: 25 cm of water along ${worst.name}. Press Remove floods to try your own.`);
+}
+function init() {
+  map = L.map("map", {preferCanvas: true, zoomSnap: .25}).setView([-6.11, 106.79], 15);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {attribution: "&copy; OpenStreetMap contributors", maxZoom: 19}).addTo(map);
+  roads = L.layerGroup().addTo(map); marks = L.layerGroup().addTo(map);
+  $("who").innerHTML = Object.entries(FW.limits()).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join("");
+  $("who").onchange = () => { $("ranking").innerHTML = ""; draw(); };
+  document.querySelectorAll(".tool").forEach(b => b.onclick = () => setTool(b.dataset.t));
+  $("cm").oninput = () => $("cmVal").textContent = $("cm").value + " cm";
+  $("rad").oninput = () => $("radVal").textContent = $("rad").value + " m";
+  $("demo").onclick = loadDemo; $("example").onclick = () => example(); $("mine").onclick = loadMine; $("find").onclick = findSafe; $("rank").onclick = rank;
+  $("clear").onclick = () => { floods = []; barriers = []; $("ranking").innerHTML = ""; say(""); draw(); };
+  $("noSafe").onclick = () => { safe = []; setTool("safe"); $("ranking").innerHTML = ""; draw(); };
+  map.on("click", ev => {
+    if (!G) return;
+    const at = [ev.latlng.lat, ev.latlng.lng];
+    if (roadDistance(G, at) > 80) return say("Tap closer to a road.");
+    if (tool === "safe") safe.push({at, name: "Your safe place"});
+    else floods.push({lat: at[0], lon: at[1], r: Number($("rad").value), cm: Number($("cm").value), v: Number($("flow").value)});
+    say(""); $("ranking").innerHTML = ""; draw();
+  });
+  document.addEventListener("fw:limits", () => G && draw());
+  document.addEventListener("fw:theme", () => G && draw());
+  loadDemo();
+}
+init();
+</script>
+</body>
+</html>

@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<title>Tests | Clearway</title>
+<meta name="description" content="Stress-test Clearway routing with hundreds of made-up floods.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Big+Shoulders+Display:wght@700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="theme.css">
+<script src="site.js"></script>
+<script src="i18n.js"></script>
+<style>
+.wrap{max-width:1100px;margin:0 auto;padding:0 28px 60px}
+h1,h2,th{font-family:var(--display)}
+h1{font-weight:900;font-size:clamp(3.4rem,8vw,6.4rem);line-height:.95;margin:36px 0 12px}
+h2{font-weight:800;font-size:2.2rem;line-height:1;margin:44px 0 14px}
+p{max-width:68ch}.muted{color:var(--muted)}
+.form{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;align-items:end;border:3px solid var(--ink);border-radius:3px;background:var(--panel);padding:20px}
+.form label{display:block;font-weight:700;font-size:.95rem}
+.form select,.form input{width:100%;padding:9px 10px;border:2px solid var(--ink);border-radius:3px;font:inherit;background:var(--paper);color:var(--ink)}
+.run{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:16px}
+progress{flex:1;min-width:180px;height:14px;accent-color:var(--water)}
+.scroll{overflow-x:auto}
+.sr{position:absolute;left:-9999px}
+.headline{font:800 2rem/1.2 var(--display);max-width:36ch;margin:24px 0}
+details.more>summary{font-size:1.1rem}
+table{width:100%;border-collapse:collapse;background:var(--panel);border:2px solid var(--ink)}
+th,td{padding:10px 14px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left}
+td:not(:first-child){white-space:nowrap}
+th{font-size:1.15rem;line-height:1.1;vertical-align:bottom}
+.bar{display:grid;grid-template-columns:170px 1fr 70px;gap:12px;align-items:center;margin:8px 0}
+.track{height:22px;background:var(--line);position:relative}
+.track i{position:absolute;inset:0 auto 0 0;display:block}
+@media(max-width:600px){
+  table,tbody,tr,td{display:block;width:100%}thead{display:none}
+  tr{padding:8px 0;border-bottom:2px solid var(--ink)}tr:last-child{border:0}
+  td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 14px;text-align:right}
+  td::before{content:attr(data-label);color:var(--muted);text-align:left}
+  td:first-child{font:800 1.4rem var(--display)}td:first-child::before{content:none}
+}
+@media(max-width:760px){.form{grid-template-columns:1fr 1fr}.wrap{padding:0 16px 50px}.bar{grid-template-columns:1fr 60px}.bar span:first-child{grid-column:1/-1}}
+</style>
+</head>
+<body data-page="lab">
+<div id="site-header"></div>
+<main class="wrap">
+  <h1>Does it work?</h1>
+  <p>We put made-up floods on real roads and checked many trips. Each time we compare the usual shortest way with the way Clearway picks.</p>
+  <div class="run"><progress id="prog" value="0" max="1" hidden></progress><span id="msg" role="status"></span></div>
+
+  <div id="out" hidden>
+    <p class="headline" id="headline"></p>
+    <h2>How often the usual way was too deep</h2>
+    <div id="bars"></div>
+    <details class="more"><summary>All the numbers</summary>
+      <div class="scroll"><table id="table"></table></div>
+      <p class="muted" id="setup"></p>
+    </details>
+  </div>
+
+  <details class="more"><summary>Run your own test</summary>
+    <form class="form" id="form">
+      <div><label for="area">Roads</label><select id="area"></select></div>
+      <div><label for="n">Trips to test</label><input id="n" type="number" min="20" max="1000" step="10" value="200"></div>
+      <div><label for="fp">Floods per trip</label><input id="fp" type="number" min="1" max="40" value="8"></div>
+      <div><label for="seed">Random seed (same number, same floods)</label><input id="seed" type="number" min="1" max="999999" value="1"></div>
+    </form>
+    <div class="run"><button class="btn main" id="run" form="form">Run test</button><button class="btn" id="csv" type="button" disabled>Download every trip (CSV)</button></div>
+  </details>
+  <details class="more"><summary>What this does not show</summary>
+    <p>The floods are invented: placed at random along roads, 20 to 60 m across and 1 to 60 cm deep. This tests how the route finder behaves, not how Jakarta really floods. Clearway avoids every marked flood because it is built to, so this is not proof that a real street is safe.</p>
+  </details>
+</main>
+
+<script src="core.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+let rows = [], info = null, running = false;
+let saved = null;
+try { saved = JSON.parse(localStorage.getItem("fw_area")); } catch (e) {}
+$("area").innerHTML = `<option value="demo">Jakarta demo (Pluit)</option>` + (saved ? `<option value="saved">Last area loaded on the map (${saved.lat.toFixed(3)}, ${saved.lon.toFixed(3)})</option>` : "");
+if (saved) $("area").value = "saved";
+
+const clamp = (id, lo, hi) => { const v = Math.round(Number($(id).value)); $(id).value = Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : lo; return Number($(id).value); };
+const pct = (a, b) => b ? Math.round(1000 * a / b) / 10 : 0;
+
+$("form").onsubmit = async e => {
+  e.preventDefault();
+  if (running) return;
+  running = true; $("msg").className = ""; $("run").disabled = true; $("csv").disabled = true;
+  const opts = {n: clamp("n", 20, 1000), floodsPer: clamp("fp", 1, 40), seed: clamp("seed", 1, 999999), trip: null};
+  try {
+    $("msg").textContent = "Loading roads…";
+    const raw = $("area").value === "demo" ? await fetch("roads.json").then(r => r.json()).then(r => ({nodes: r.nodes, edges: r.edges})) : saved.raw;
+    const G = makeGraph(raw), L = FW.limits(), sc = makeScenarios(G, opts), res = [];
+    $("prog").hidden = false;
+    for (let k = 0; k < sc.length; k++) {
+      res.push(runScenario(G, sc[k], L));
+      if (k % 5 === 4 || k === sc.length - 1) { $("prog").value = (k + 1) / sc.length; $("msg").textContent = `Trip ${k + 1} of ${sc.length}`; await new Promise(r => setTimeout(r)); }
+    }
+    rows = res;
+    info = {...opts, area: $("area").value === "demo" ? "Jakarta demo (Pluit)" : "Last area loaded on the map", limits: Object.values(L).map(l => `${l.name} ${l.cm} cm`).join(", ")};
+    show(summarise(res, L), L);
+    $("msg").textContent = "Done."; $("msg").className = "sr"; $("csv").disabled = false;
+  } catch (err) { $("msg").textContent = "Could not run the test: " + err.message; }
+  $("prog").hidden = true; $("run").disabled = false; running = false;
+};
+
+const HEADS = ["Traveller", "Limit", "Trips", "Usual route too deep", "Rerouted", "No way through", "Typical extra (median)", "Long detours (90th percentile)"];
+function show(sum, L) {
+  const keys = Object.keys(L), worst = Math.max(1, ...keys.map(k => pct(sum[k].usualBlocked, sum[k].trips)));
+  $("bars").innerHTML = keys.map(k => { const s = sum[k], all = pct(s.usualBlocked, s.trips), none = pct(s.noRoute, s.trips);
+    return `<div class="bar"><span><b>${L[k].name}</b></span><span class="track"><i style="width:${all / worst * 100}%;background:var(--water)"></i><i style="width:${none / worst * 100}%;background:var(--bad)"></i></span><span>${all}%</span></div>`; }).join("") +
+    `<p class="muted">Blue: Clearway found another way. Red: there was no way at all.</p>`;
+  const w = sum[keys[0]];
+  $("headline").textContent = `Out of ${w.trips} trips, the usual way would have led a ${L[keys[0]].name.toLowerCase()} user into water that was too deep ${w.usualBlocked} times. Clearway found another way for ${w.rerouted} of them.`;
+  const m = v => v === null ? "none" : Math.round(v) + " m";
+  $("table").innerHTML = `<thead><tr>${HEADS.map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>` +
+    keys.map(k => { const s = sum[k], cells = [L[k].name, `${L[k].cm} cm`, s.trips, `${s.usualBlocked} (${pct(s.usualBlocked, s.trips)}%)`, s.rerouted, s.noRoute, m(s.medianExtra), m(s.p90Extra)];
+      return `<tr>${cells.map((c, i) => `<td data-label="${HEADS[i]}">${c}</td>`).join("")}</tr>`; }).join("") + "</tbody>";
+  $("setup").textContent = `${info.area}. ${info.n} trips, ${info.floodsPer} floods each, seed ${info.seed}. Limits: ${info.limits}. The same settings give the same result again.`;
+  $("out").hidden = false;
+}
+
+$("form").requestSubmit();   // show results straight away; change the settings and run again any time
+
+$("csv").onclick = () => {
+  const head = "trip,traveller,dry_m,usual_route_too_deep,route_found,extra_m";
+  const lines = rows.flatMap((r, i) => Object.entries(r).map(([k, v]) => [i + 1, k, Math.round(v.dry), v.usualBlocked ? 1 : 0, v.found ? 1 : 0, v.extra === null ? "" : Math.round(v.extra)].join(",")));
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([[head, ...lines].join("\n")], {type: "text/csv"}));
+  a.download = `floodwatch_test_seed${info.seed}.csv`; a.click(); URL.revokeObjectURL(a.href);
+};
+</script>
+</body>
+</html>

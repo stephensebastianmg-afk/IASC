@@ -1,0 +1,569 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<title>Clearway map</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Big+Shoulders+Display:wght@700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="theme.css">
+<script src="site.js"></script>
+<script src="i18n.js"></script>
+<style>
+body{font-size:17px;display:flex;flex-direction:column;min-height:100vh}
+h2,.mname,.mstat,.result b{font-family:var(--display)}
+.app{flex:1;display:grid;grid-template-columns:1fr 430px;gap:18px;padding:18px 24px 26px;max-width:1700px;width:100%;margin:0 auto;min-height:0}
+.mapwrap{position:relative;border:3px solid var(--ink);border-radius:3px;overflow:hidden;min-height:560px;background:var(--panel)}
+#map{position:absolute;inset:0}
+.mapbox{position:absolute;inset:0}
+.leaflet-bottom.leaflet-right .leaflet-control-zoom{margin-bottom:8px}
+[data-theme=dark] .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.88) contrast(.92) saturate(.65)}
+[data-theme=dark] .leaflet-container{background:#0b1a22}
+.mapsearch{position:absolute;top:12px;left:12px;right:60px;z-index:1000;display:flex;gap:8px;flex-wrap:wrap}
+.mapsearch input{flex:1;min-width:180px;padding:10px 12px;border:2px solid var(--ink);border-radius:3px;font:inherit;background:var(--panel);color:var(--ink)}
+.mapsearch .btn{background:var(--panel)}
+.mapsearch .btn.main{background:var(--ink)}
+.status{position:absolute;top:66px;left:12px;z-index:1000;background:var(--wet);color:#10202b;border:2px solid #10202b;border-radius:3px;padding:6px 14px;max-width:min(560px,80%);font-weight:700}
+.status:empty{display:none}
+.legend{position:absolute;left:12px;bottom:12px;z-index:1000;background:var(--panel);color:var(--ink);border:2px solid var(--ink);border-radius:3px;padding:6px 12px;font-size:.85rem;display:flex;flex-wrap:wrap;gap:4px 14px;max-width:calc(100% - 24px)}
+.legend i{display:inline-block;width:24px;height:6px;margin-right:6px;vertical-align:middle}
+.leaflet-control-attribution{font-size:11px}
+
+.panel{background:var(--panel);border:3px solid var(--ink);border-radius:3px;overflow:auto;max-height:calc(100vh - 130px);min-height:560px}
+.sec{padding:18px 20px}
+.sec + .sec{border-top:2px dashed var(--line)}
+h2{font-size:1.7rem;font-weight:800;margin:0 0 10px;line-height:1}
+p{margin:0 0 8px;color:var(--muted)}
+.modes{display:grid;gap:8px}
+.mode{text-align:left;padding:10px 14px 8px;border:2px solid var(--line);border-radius:3px;background:var(--paper);color:var(--ink)}
+.mode[aria-checked=true]{border-color:var(--ink);box-shadow:inset 6px 0 0 var(--wet)}
+.mrow{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.mname{font-weight:800;font-size:1.3rem;line-height:1.1}
+.mstat{font-size:1.5rem;font-weight:800;line-height:1.1;white-space:nowrap}
+.mstat.ok{color:var(--water)}.mstat.no{color:var(--bad)}
+.msub{display:block;font-size:.85rem;color:var(--muted)}
+.caveat{display:block;margin-top:8px;font-size:.85rem;color:var(--muted)}
+.depths{margin-top:6px}
+.hint{margin:0 0 10px;color:var(--ink)}
+.result{padding:12px 14px;border-left:10px solid var(--water);background:var(--paper);color:var(--ink)}
+.result.stop{border-color:var(--bad)}
+.result b{display:block;font-size:2rem;font-weight:800;line-height:1.05;margin-bottom:4px}
+.steps{margin:10px 0 0;padding-left:30px;max-height:200px;overflow:auto}
+.steps li{padding:3px 0}.steps span{color:var(--muted);white-space:nowrap}
+.tools{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:10px}
+.tool{padding:8px 6px;border:2px solid var(--line);border-radius:3px;background:var(--paper);font-weight:700;color:var(--ink)}
+.tool[aria-checked=true]{border-color:var(--ink);box-shadow:inset 0 -5px 0 var(--wet)}
+.sim label{display:block;font-weight:700;margin-top:6px}
+.sim input{width:100%;accent-color:var(--water)}
+.fl{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.fl small{display:block;color:var(--muted)}
+.fl-btns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.report{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}
+.report input{width:22px;height:22px;flex:none;margin-top:3px;accent-color:var(--water)}
+.report small{display:block;color:var(--muted)}
+.rw{display:block;text-decoration:none;padding:12px 14px;border:2px solid var(--line);border-left:10px solid var(--line);border-radius:3px;background:var(--paper);color:var(--ink)}
+.rw:hover{border-color:var(--ink)}
+.rw.warn{border-left-color:var(--wet)}
+.rw b{display:block}.rw small{display:block;color:var(--muted);margin-top:2px}
+.foot{font-size:.85rem}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.field{flex:1;min-width:160px;padding:8px 10px;border:2px solid var(--line);border-radius:3px;font:inherit;background:var(--paper);color:var(--ink)}
+.steps li span{margin-left:4px}
+.cross{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;z-index:900;pointer-events:none;display:none;background:linear-gradient(var(--ink),var(--ink)) center/2px 100% no-repeat,linear-gradient(var(--ink),var(--ink)) center/100% 2px no-repeat}
+#map:focus-within ~ .cross{display:block}
+.pin{width:32px;height:32px;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);background:var(--ink);border:3px solid var(--wet);box-shadow:0 1px 6px #0007}
+.bar-x{width:22px;height:22px;border-radius:3px;background:var(--bad);color:#fff;border:2px solid #fff;box-shadow:0 1px 4px #0008;font:900 16px/18px system-ui,sans-serif;text-align:center}
+.live{margin:0 0 12px;padding:10px 12px;border:2px solid var(--line);border-left:10px solid var(--wet);border-radius:3px;background:var(--paper)}
+.live p{margin:0 0 6px;color:var(--ink);font-size:.95rem}.live small{color:var(--muted)}.live label{display:flex;gap:8px;align-items:center;font-weight:700}
+.live input{width:20px;height:20px;accent-color:var(--water)}
+.pin span{display:block;transform:rotate(45deg);color:var(--paper);font:900 15px/26px "Big Shoulders Display",Arial,sans-serif;text-align:center}
+@media(max-width:1000px){.app{grid-template-columns:1fr;padding:12px 14px 20px}.mapwrap{height:62vh;min-height:360px}.panel{max-height:none;min-height:0}.steps{max-height:none}}
+@media(max-width:700px){
+  .mapwrap{height:auto;min-height:0}
+  .mapsearch{position:static;display:grid;grid-template-columns:1fr 1fr;padding:8px;border-bottom:2px solid var(--ink)}
+  .mapsearch input{grid-column:1/-1;min-width:0}.mapsearch #go{grid-column:1/-1}.mapsearch .btn{padding:8px 6px}
+  .mapbox{position:relative;height:54vh;min-height:330px}
+  .status{top:8px;left:8px;max-width:calc(100% - 16px);font-size:.9rem}
+  .legend{position:static;max-width:none;border-width:2px 0 0;border-radius:0;font-size:.8rem}
+}
+</style>
+</head>
+<body data-page="app">
+<div id="site-header"></div>
+<div class="app">
+  <div class="mapwrap">
+    <form class="mapsearch" id="searchForm">
+      <input id="q" type="search" placeholder="Search for your area" aria-label="Search for a place">
+      <button class="btn main" id="go" type="submit">Search</button>
+      <button class="btn" id="here" type="button">Use this view</button>
+      <button class="btn" id="demo" type="button">Jakarta demo</button>
+    </form>
+    <div class="mapbox">
+    <div id="map" role="application" aria-label="Map with route"></div>
+    <div class="cross" aria-hidden="true"></div>
+    <div class="status" id="status" role="status">Search a place to begin.</div>
+    </div>
+    <div class="legend"><span><i style="background:var(--water)"></i>Your route</span><span><i style="background:var(--bad)"></i>Too deep</span><span><i style="background:var(--wet)"></i>Wet but OK</span><span><i style="background:var(--muted)"></i>Usual way</span><span>✕ Barrier</span></div>
+  </div>
+
+  <div class="panel">
+    <section class="sec">
+      <p class="hint" id="hint">Tap a road on the map to put water on it. The blue line is your way round.</p>
+      <div class="result" id="result" aria-live="polite">Press Jakarta demo, or search for your area.</div>
+    </section>
+    <section class="sec">
+      <h2>Who is travelling?</h2>
+      <div class="modes" id="modes" role="radiogroup" aria-label="Who is travelling"></div>
+    </section>
+    <section class="sec">
+      <h2>What is in the way?</h2>
+      <label for="msg"><b>Paste a flood message</b></label>
+      <textarea id="msg" class="field" rows="2" style="width:100%" placeholder="Banjir selutut di Jalan Pluit Utara Raya"></textarea>
+      <button type="button" class="btn small" id="msgRead">Read message</button>
+      <div id="msgOut" aria-live="polite" style="margin:8px 0"></div>
+      <div id="live" class="live" hidden></div>
+      <p>Choose what a tap on the map does.</p>
+      <div class="tools" id="tools" role="radiogroup" aria-label="What a tap on the map does">
+        <button type="button" class="tool" role="radio" data-t="flood" aria-checked="false">Add water</button>
+        <button type="button" class="tool" role="radio" data-t="bar" aria-checked="false">Add barrier</button>
+        <button type="button" class="tool" role="radio" data-t="A" aria-checked="true">Move start (A)</button>
+        <button type="button" class="tool" role="radio" data-t="B" aria-checked="false">Move end (B)</button>
+      </div>
+      <div id="barOpts" hidden>
+        <label for="barWho"><b>Who cannot get past it?</b></label>
+        <select id="barWho" class="field" style="width:100%"><option value="0">Wheelchairs (steps, broken kerb)</option><option value="1">Everyone (road closed, deep hole)</option></select>
+      </div>
+      <div class="sim" id="waterOpts">
+        <label for="cm">How deep: <span id="cmVal">30 cm</span></label>
+        <input type="range" id="cm" min="1" max="150" step="1" value="30">
+        <div class="row depths" role="group" aria-label="Common depths"><button type="button" class="btn small" data-cm="10">Ankle 10</button><button type="button" class="btn small" data-cm="25">Shin 25</button><button type="button" class="btn small" data-cm="50">Knee 50</button><button type="button" class="btn small" data-cm="100">Waist 100</button></div>
+        <details class="more"><summary>Wide or moving water</summary>
+          <label for="rad">Reaches <span id="radVal">25 m</span> from where you tap</label>
+          <input type="range" id="rad" min="15" max="100" step="5" value="25">
+          <label for="flow">Is it moving? Watch something floating.</label>
+          <select id="flow" class="field" style="width:100%"><option value="0">No, it is still</option><option value="0.5">Yes, slower than you walk</option><option value="1.5">Yes, faster than you walk</option></select>
+        </details>
+      </div>
+      <div id="floods" style="margin-top:8px"><p>No water marked yet.</p></div>
+      <div id="barriers"></div>
+    </section>
+    <section class="sec">
+      <details class="more"><summary>Directions and sharing</summary>
+        <ol class="steps" id="steps"></ol>
+        <div class="row"><button type="button" class="btn small" id="speak">Read aloud</button><button type="button" class="btn small" id="copytext">Copy directions</button><button type="button" class="btn small" id="whatsapp">Send on WhatsApp</button><button type="button" class="btn small" id="share">Copy link to this map</button></div>
+      </details>
+      <details class="more"><summary>Is the water still rising?</summary>
+        <label for="rise">Rising by <span id="riseVal">0 cm per hour</span></label>
+        <input type="range" id="rise" min="0" max="30" step="1" value="0" style="width:100%;accent-color:var(--water)">
+        <div id="leave" aria-live="polite"><p>Move the slider to see how long you have.</p></div>
+      </details>
+      <details class="more"><summary>More ways to set start and end</summary>
+        <div class="row"><button type="button" class="btn small" id="gps">Start at my location</button><button type="button" class="btn small" id="swap">Swap A and B</button><button type="button" class="btn small" id="centre">Tap the map centre</button></div>
+        <form class="row" id="destForm"><input class="field" id="dest" type="search" placeholder="Type a destination nearby" aria-label="Destination name in this area"><button class="btn small">Set as end</button></form>
+      </details>
+      <details class="more" id="exampleCard" hidden><summary>Try some example reports</summary>
+        <p>Invented for the Jakarta demo, not live reports. Ticking one floods the whole street.</p>
+        <div id="reports"></div>
+      </details>
+      <details class="more"><summary>About this map</summary>
+        <p>Roads come from OpenStreetMap. A road with no mark may still be flooded or blocked. Always check the street yourself.</p>
+        <p>In Jakarta, this page also asks PetaBencana for flooded areas. They only show here when that service answers.</p>
+        <p>The depth limits are our own assumptions, not measured standards. Change them under Depth limits.</p>
+        <p><a href="lab.html">See how it was tested</a>.</p>
+        <p class="foot">Map data © OpenStreetMap contributors. Search by Nominatim.</p>
+      </details>
+    </section>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="core.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const RADIUS = 1200;                       // metres of roads loaded around a place
+const MAXCM = 150;                          // deepest water that can be marked
+let rawArea = null, isDemo = false, G = null, A = null, B = null, floods = [], barriers = [], areas = [], useAreas = true, demoDetail = false, mode = "wheelchair", tool = "A", map, layer, pins, areaLayer, loading = false, example = [], here = null, areaId = 0;
+
+const col = n => FW.cssVar(n);
+let sayTimer = 0;
+function say(t) { $("status").textContent = t; clearTimeout(sayTimer); if (t && !t.endsWith("…")) sayTimer = setTimeout(() => $("status").textContent = "", 12000); }
+const pin = (ll, t) => L.marker(ll, {icon: L.divIcon({className: "", html: `<div class="pin"><span>${t}</span></div>`, iconSize: [32, 32], iconAnchor: [6, 30]})});
+const SPEED = {wheelchair: 1.0, walkingCautious: 0.9, walking: 1.3};   // metres per second, rough estimates for dry ground
+const OLD_AFTER = 6 * 3600e3, DROP_AFTER = 24 * 3600e3, RECHECK_AFTER = 3600e3;                  // floods change, so reports age out
+const esc = t => String(t).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const when = t => new Date(t).toLocaleString(FW.locale(), {weekday: "short", hour: "2-digit", minute: "2-digit"});
+const keep = {get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }};
+const fresh = list => (list || []).filter(f => Date.now() - f.t < DROP_AFTER);
+
+async function overpass(lat, lon) {
+  const roads = `way["highway"~"^(trunk|primary|secondary|tertiary|unclassified|residential|living_street|service|pedestrian|footway|path|steps|cycleway|track)$"](around:${RADIUS},${lat},${lon});`;
+  const poi = `node["name"]["amenity"](around:${RADIUS},${lat},${lon});node["name"]["shop"](around:${RADIUS},${lat},${lon});`;
+  const q = `[out:json][timeout:25];(${roads}${poi});out geom;`;
+  let last;
+  for (const url of ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"]) {
+    try {
+      const r = await fetch(url, {method: "POST", body: "data=" + encodeURIComponent(q)});
+      if (r.ok) return await r.json();
+      last = "HTTP " + r.status;
+    } catch (e) { last = e.message; }
+  }
+  throw new Error(last);
+}
+function setBusy(b) { loading = b; ["go", "here", "demo"].forEach(i => $(i).disabled = b); }
+function resetState() { areaId++; A = B = null; floods = []; barriers = []; areas = []; useAreas = true; demoDetail = false; $("live").hidden = true; isDemo = false; example = []; $("exampleCard").hidden = true; $("reports").innerHTML = ""; }
+
+async function loadArea(lat, lon, restore) {
+  if (loading) return;
+  setBusy(true); say("Loading roads from OpenStreetMap…");
+  try {
+    let raw, offline = false;
+    const saved = keep.get("fw_area");
+    try {
+      raw = fromOverpass(await overpass(lat, lon));
+    } catch (e) {                                   // no connection: fall back to the saved copy of this area
+      if (!saved || dist([lat, lon], [saved.lat, saved.lon]) > 300) throw e;
+      raw = saved.raw; offline = true;
+    }
+    if (raw.edges.length < 10) throw new Error("There are very few mapped roads here.");
+    G = makeGraph(raw); resetState(); here = [lat, lon]; rawArea = raw;
+    keep.set("fw_area", {lat, lon, raw});
+    map.invalidateSize(); map.setView([lat, lon], 16); drawArea(lat, lon);
+    setTool("A"); say(offline ? "Offline: using the saved roads for this area. Flood information may be out of date." : "Roads loaded. Click the map to set A, then B.");
+    if (restore) { A = restore.a; B = restore.b; floods = fresh(restore.floods); barriers = restore.barriers || []; if (A && B) { setTool("flood"); map.fitBounds([A, B], {padding: [70, 70]}); } if (restore.note) say(restore.note); }
+    update(); loadLive(lat, lon);
+  } catch (e) {
+    say("Could not load roads: " + e.message + ". Check your connection and try again.");
+  }
+  setBusy(false);
+}
+function drawArea(lat, lon) {
+  if (areaLayer) areaLayer.remove();
+  areaLayer = L.circle([lat, lon], {radius: RADIUS, color: col("--muted"), weight: 1, fill: false, dashArray: "6 6"}).addTo(map);
+}
+
+// ---- share and restore ----
+function encode() {
+  if (!here) return "";
+  const n = v => v.toFixed(5), p = new URLSearchParams();
+  p.set("area", isDemo ? "demo" : n(here[0]) + "," + n(here[1]));
+  if (A) p.set("a", n(A[0]) + "," + n(A[1]));
+  if (B) p.set("b", n(B[0]) + "," + n(B[1]));
+  if (floods.length) p.set("f", floods.map(f => [n(f.lat), n(f.lon), f.r, f.cm, Math.round(f.t / 60000), f.v || 0].join(",")).join(";"));
+  const ticked = [...document.querySelectorAll("#reports input:checked")].map(i => i.dataset.k);
+  if (ticked.length) p.set("x", ticked.join(","));
+  if (barriers.length) p.set("bar", barriers.map(b => [n(b.lat), n(b.lon), b.all ? 1 : 0].join(",")).join(";"));
+  if (Number($("rise").value)) p.set("rise", $("rise").value);
+  p.set("who", mode);
+  p.set("l", Object.values(FW.limits()).map(v => v.cm).join(","));
+  return p.toString();
+}
+function decode(hash) {
+  const p = new URLSearchParams(hash.replace(/^#/, "")), area = p.get("area");
+  if (!area) return null;
+  const pair = t => { const v = (t || "").split(",").map(Number); return v.length === 2 && v.every(Number.isFinite) && Math.abs(v[0]) <= 90 && Math.abs(v[1]) <= 180 ? v : null; };
+  const list = (p.get("f") || "").split(";").map(t => t.split(",").map(Number))
+    .filter(v => (v.length === 5 || v.length === 6) && v.every(Number.isFinite) && v[2] >= 5 && v[2] <= 200 && v[3] >= 1 && v[3] <= MAXCM)
+    .slice(0, 200).map(([lat, lon, r, cm, m, v]) => ({lat, lon, r, cm, v: v > 0 && v <= 5 ? v : 0, t: Math.min(m * 60000, Date.now()), shared: true}));
+  const extra = {ticked: (p.get("x") || "").split(",").filter(Boolean).map(Number).filter(Number.isInteger), rise: Math.min(30, Math.max(0, Number(p.get("rise")) || 0)), who: p.get("who"), limits: p.get("l") || ""};
+  const bars = (p.get("bar") || "").split(";").map(t => t.split(",").map(Number))
+    .filter(v => v.length === 3 && v.every(Number.isFinite) && Math.abs(v[0]) <= 90 && Math.abs(v[1]) <= 180)
+    .slice(0, 200).map(([lat, lon, all]) => ({lat, lon, all: all === 1, shared: true}));
+  return {...extra, barriers: bars, area, centre: area === "demo" ? null : pair(area), a: pair(p.get("a")), b: pair(p.get("b")), floods: list};
+}
+function applyExtras(st) {
+  st.ticked.forEach(k => { const c = document.querySelector(`#reports input[data-k="${k}"]`); if (c) c.checked = true; });
+  if (st.ticked.length) $("exampleCard").open = true;
+  $("rise").value = st.rise;
+  if (FW.limits()[st.who]) setMode(st.who);
+}
+async function openState(st, note) {
+  const stale = st.floods.length - fresh(st.floods).length;
+  const mine = Object.values(FW.limits()).map(v => v.cm).join(",");
+  const msg = note + (stale ? ` ${stale} flood mark(s) older than 24 hours were left out.` : "") + (st.limits && st.limits !== mine ? ` The sender used other depth limits (${st.limits.replaceAll(",", ", ")} cm). Yours are shown.` : "");
+  if (st.area === "demo") { await loadDemo(); A = st.a || A; B = st.b || B; floods = fresh(st.floods); barriers = st.barriers || []; applyExtras(st); say(msg); update(); }
+  else if (st.centre) { await loadArea(st.centre[0], st.centre[1], {a: st.a, b: st.b, floods: st.floods, barriers: st.barriers, note: msg}); if (G) { applyExtras(st); update(); } }
+  else await loadDemo();
+}
+const markKey = f => [f.lat.toFixed(5), f.lon.toFixed(5), f.cm].join();
+const barKey = b => ["bar", b.lat.toFixed(5), b.lon.toFixed(5)].join();
+// your own last map: only the marks that came from a link count as someone else's
+function lastState() {
+  const st = decode(keep.get("fw_last") || ""), theirs = new Set(keep.get("fw_theirs") || []);
+  if (st) { st.floods.forEach(f => f.shared = theirs.has(markKey(f))); st.barriers.forEach(b => b.shared = theirs.has(barKey(b))); }
+  return st;
+}
+// A shared link must not wipe the marks you made yourself.
+function openShared(linked, last, note) {
+  const own = last ? fresh(last.floods).filter(f => !f.shared) : [], ownBars = last ? last.barriers.filter(b => !b.shared) : [];
+  const count = own.length + ownBars.length;
+  if (count && last.area === linked.area) {
+    const have = new Set(linked.floods.map(markKey).concat(linked.barriers.map(barKey)));
+    return openState({...linked, floods: linked.floods.concat(own.filter(f => !have.has(markKey(f)))), barriers: linked.barriers.concat(ownBars.filter(b => !have.has(barKey(b))))}, note + " Your own marks were kept too.");
+  }
+  if (count && !confirm(FW.tr(`Open the shared map? It is a different area, so your ${count} mark(s) will be replaced.`))) return openState(last, "Kept your own map.");
+  return openState(linked, note);
+}
+
+// ---- live flooded areas (Jakarta only). Shown only if the service actually answers. ----
+const inJakarta = (lat, lon) => lat > -6.40 && lat < -5.95 && lon > 106.68 && lon < 106.98;
+async function loadLive(lat, lon) {
+  if (!inJakarta(lat, lon)) return;
+  const id = areaId;
+  try {
+    const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 8000);
+    const r = await fetch("https://data.petabencana.id/floods?admin=ID-JK&geoformat=geojson", {signal: stop.signal});
+    clearTimeout(timer);
+    if (!r.ok) return;
+    const all = parseAreas(await r.json());
+    if (id !== areaId) return;                        // a different place was loaded while waiting
+    // keep the areas that touch the roads on screen
+    areas = all.filter(a => G.edges.some(e => hit(a, e)));
+    showLive(); update();
+  } catch (e) {}                                      // no live data: the map works as before
+}
+function showLive() {
+  const box = $("live"), closing = areas.filter(a => a.cm);
+  box.hidden = false;
+  const newest = areas.map(a => Date.parse(a.updated)).filter(Number.isFinite).sort((a, b) => b - a)[0];
+  box.innerHTML = areas.length
+    ? `<p><b>PetaBencana reports ${areas.length} flooded area(s) here.</b></p>${closing.length ? `<label><input type="checkbox" id="useAreas"${useAreas ? " checked" : ""}> Route around them</label>` : ""}<small>${newest ? `Updated ${when(newest)}. ` : ""}These are whole neighbourhoods, so one street inside may be dry and one outside may be wet.</small>`
+    : `<p><b>PetaBencana reports no flooded areas here right now.</b></p><small>That does not prove the streets are dry.</small>`;
+  if ($("useAreas")) $("useAreas").onchange = e => { useAreas = e.target.checked; update(); };
+}
+// The demo's saved roads have no tags for steps or surfaces, so fetch them when there is a connection.
+async function loadDetails() {
+  const id = areaId;
+  let j = keep.get("fw_demo_extra");
+  if (!j) {
+    try {
+      const pts = Object.values(rawArea.nodes), lats = pts.map(p => p[0]), lons = pts.map(p => p[1]);
+      const box = [Math.min(...lats), Math.min(...lons), Math.max(...lats), Math.max(...lons)].map(v => v.toFixed(5)).join(",");
+      const q = `[out:json][timeout:25];(way["highway"="steps"](${box});way["wheelchair"="no"](${box});way["smoothness"~"^(very_bad|horrible|very_horrible|impassable)$"](${box});way["surface"~"^(sand|mud)$"](${box});node["name"]["amenity"](${box});node["name"]["shop"](${box}););out geom;`;
+      const r = await fetch("https://overpass-api.de/api/interpreter", {method: "POST", body: "data=" + encodeURIComponent(q)});
+      if (!r.ok) return;
+      j = await r.json();
+      if (!j.elements || !j.elements.length) return;
+      keep.set("fw_demo_extra", j);
+    } catch (e) { return; }
+  }
+  if (id !== areaId || !isDemo) return;
+  const d = addDetails(rawArea, j);
+  G = makeGraph(d.raw); demoDetail = true; update();
+}
+
+async function search(text) {
+  if (!text.trim()) return;
+  setBusy(true); say("Searching…");
+  try {
+    const r = await (await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&q=" + encodeURIComponent(text))).json();
+    if (!r.length) { say("Place not found. Try a bigger area name."); setBusy(false); return; }
+    setBusy(false);
+    await loadArea(Number(r[0].lat), Number(r[0].lon), null);
+  } catch (e) { say("Search failed: " + e.message); setBusy(false); }
+}
+
+async function loadDemo() {
+  setBusy(true); say("Loading the Jakarta demo…");
+  try {
+    const [R, X] = await Promise.all([fetch("roads.json").then(r => r.json()), fetch("examples.json").then(r => r.json())]);
+    rawArea = {nodes: R.nodes, edges: R.edges}; G = makeGraph(rawArea); resetState(); isDemo = true;
+    // pin the demo to the nearest real junctions (the landmark points sit a little off the road)
+    const junction = p => Object.values(R.nodes).reduce((best, n) => dist(n, p) < dist(best, p) ? n : best);
+    A = junction([R.start[1], R.start[2]]); B = junction([R.goal[1], R.goal[2]]); here = A;
+    example = X;
+    $("reports").innerHTML = X.map((r, k) => `<label class="report"><input type="checkbox" data-k="${k}"><span>${r.message}<small>${r.depth_cm} cm on ${r.street || "an unknown street"}</small></span></label>`).join("");
+    document.querySelectorAll("#reports input").forEach(i => i.onchange = update);
+    $("exampleCard").hidden = false;
+    if (areaLayer) { areaLayer.remove(); areaLayer = null; }
+    map.invalidateSize(); map.fitBounds([A, B], {padding: [70, 70]});
+    setTool("flood"); say(""); update();
+    loadDetails(); loadLive(A[0], A[1]);
+  } catch (e) { say("Could not load the demo files."); }
+  setBusy(false);
+}
+
+function activeFloods() {
+  const picked = example.filter((r, k) => { const c = document.querySelector(`#reports input[data-k="${k}"]`); return c && c.checked && r.street; })
+    .map(r => ({street: r.street, cm: r.depth_cm, src: "Example report", time: ""}));
+  floods = fresh(floods);
+  return floods.concat(picked, useAreas ? areas.filter(a => a.cm).map(a => ({poly: a.poly, cm: a.cm})) : []);
+}
+
+const inIndonesia = p => p && p[0] > -11 && p[0] < 6 && p[1] > 95 && p[1] < 141;
+function helpLinks(p) {
+  const text = encodeURIComponent(`${FW.tr("I need help getting through flood water. I am here:")} https://www.openstreetmap.org/?mlat=${p[0].toFixed(5)}&mlon=${p[1].toFixed(5)}`);
+  return `<span class="row">${inIndonesia(p) ? '<a class="btn small main" href="tel:112">Call 112</a>' : ""}<a class="btn small" href="https://wa.me/?text=${text}" target="_blank" rel="noopener">Send my start point on WhatsApp</a></span>`;
+}
+function buildModes() {
+  const LIM = FW.limits();
+  $("modes").innerHTML = Object.entries(LIM).map(([k, v]) => `<button type="button" class="mode" role="radio" data-k="${k}" aria-checked="${k === mode}"><span class="mrow"><span class="mname">${v.name}</span><span class="mstat">…</span></span><span class="msub">${v.sub}</span></button>`).join("");
+  document.querySelectorAll("#modes .mode").forEach(b => b.onclick = () => setMode(b.dataset.k));
+}
+
+function update() {
+  if (!G) return;
+  const LIM = FW.limits(), all = activeFloods(), real = depthMap(G, all), depth = depthMap(G, all, LIM[mode]);
+  const closed = l => all.concat(blocks(barriers, l));                 // water plus the barriers that stop this traveller
+  $("floods").innerHTML = floods.length ? floods.map((f, k) => `<div class="fl"><span>${f.cm} cm, ${f.r} m${f.v ? (f.v >= 1 ? ", fast water" : ", flowing") : ""}<small>${f.shared ? "From a shared link, marked" : "Added by you"} ${when(f.t)}. ${Date.now() - f.t > OLD_AFTER ? "<b>Old: check it is still there.</b>" : "Not live data."}</small></span><span class="fl-btns">${Date.now() - f.t > RECHECK_AFTER ? `<button type="button" class="btn small" data-again="${k}">Still there</button>` : ""}<button type="button" class="btn small" data-k="${k}" aria-label="Remove flood ${k + 1}">Remove</button></span></div>`).join("") + `<div class="row"><button type="button" class="btn small" id="clear">Remove all water</button></div>` : "<p>No water marked yet.</p>";
+  document.querySelectorAll("#floods [data-k]").forEach(b => b.onclick = () => { floods.splice(Number(b.dataset.k), 1); update(); });
+  if ($("clear")) $("clear").onclick = () => { floods = []; update(); };
+  document.querySelectorAll("#floods [data-again]").forEach(b => b.onclick = () => { const f = floods[Number(b.dataset.again)]; f.t = Date.now(); f.shared = false; say("Marked as still there just now."); update(); });
+  $("barriers").innerHTML = barriers.map((b, k) => `<div class="fl"><span>Barrier: ${b.all ? "nobody can pass" : "no wheelchairs"}<small>${b.shared ? "From a shared link" : "Added by you"}</small></span><button type="button" class="btn small" data-k="${k}" aria-label="Remove barrier ${k + 1}">Remove</button></div>`).join("");
+  document.querySelectorAll("#barriers [data-k]").forEach(b => b.onclick = () => { barriers.splice(Number(b.dataset.k), 1); update(); });
+  keep.set("fw_last", encode());
+  keep.set("fw_theirs", floods.filter(f => f.shared).map(markKey).concat(barriers.filter(b => b.shared).map(barKey)));
+  layer.clearLayers(); pins.clearLayers();
+  const lim = LIM[mode].cm, water = col("--water"), bad = col("--bad"), wet = col("--wet");
+  for (const i in depth) L.polyline(G.edges[i].line, {color: depth[i] >= lim ? bad : wet, weight: 6}).bindTooltip(`${G.edges[i].name || "Unnamed path"}: ${real[i]} cm${depth[i] > real[i] ? ", moving water" : ""}`).addTo(layer);
+  floods.forEach(f => L.circle([f.lat, f.lon], {radius: f.r, color: bad, weight: 1, fillOpacity: .12}).addTo(layer));
+  areas.forEach(a => L.polygon(a.poly, {color: wet, weight: 2, fillOpacity: useAreas && a.cm ? .18 : .06, interactive: false}).addTo(layer));
+  barriers.forEach(b => L.marker([b.lat, b.lon], {interactive: false, icon: L.divIcon({className: "", html: '<div class="bar-x">✕</div>', iconSize: [22, 22], iconAnchor: [11, 11]})}).addTo(layer));
+  if (A) pin(A, "A").addTo(pins);
+  if (B) pin(B, "B").addTo(pins);
+  let gap = 0;
+  if (A && B) [A, B].forEach(p => { const n = G.nodes[nearestNode(G, p)], d = dist(p, n); if (d > 15) { gap = Math.max(gap, d); L.polyline([p, n], {color: col("--bad"), weight: 3, dashArray: "3 6"}).addTo(layer); } });
+  const stat = k => document.querySelector(`#modes [data-k="${k}"] .mstat`);
+  const box = $("result"); $("steps").innerHTML = "";
+  if (!A || !B) {
+    box.className = "result"; box.textContent = !A ? "Tap the map where you are starting." : "Tap the map where you want to go.";
+    Object.keys(LIM).forEach(k => { const s = stat(k); if (s) { s.className = "mstat"; s.textContent = "Set A and B"; } });
+    return;
+  }
+  const S = nearestNode(G, A), T = nearestNode(G, B), res = {};
+  const bars = depthMap(G, blocks(barriers, LIM[mode])), dry = route(G, S, T, bars, lim, LIM[mode].noSteps);   // the usual way, without water
+  for (const k in LIM) {
+    res[k] = route(G, S, T, depthMap(G, closed(LIM[k]), LIM[k]), LIM[k].cm, LIM[k].noSteps);
+    const s = stat(k); s.className = "mstat " + (res[k] ? "ok" : "no");
+    s.textContent = res[k] ? `${(res[k].len / 1000).toFixed(2)} km, ${Math.max(1, Math.round(res[k].len / SPEED[k] / 60))} min` : "No safe route";
+  }
+  const now = res[mode], who = LIM[mode].name.toLowerCase();
+  const blocked = [...new Set(Object.keys(depth).filter(i => depth[i] >= lim).map(i => G.edges[i].name || "an unnamed path"))].slice(0, 4).join(", ");
+  if (dry && (!now || Math.abs(now.len - dry.len) > 5)) L.polyline(dry.edges.map(i => G.edges[i].line), {color: col("--muted"), weight: 4, dashArray: "2 8"}).addTo(layer);
+  if (now) { L.polyline(now.edges.map(i => G.edges[i].line), {color: "#fff", weight: 12}).addTo(layer); L.polyline(now.edges.map(i => G.edges[i].line), {color: water, weight: 7}).addTo(layer); }
+  if (!now) {
+    box.className = "result stop";
+    const wetAt = n => (G.adj.get(n) || []).every(x => (depth[x.i] || 0) >= lim);
+    const stuck = wetAt(S) ? "Your start is in water that is too deep. " : wetAt(T) ? "Your destination is in water that is too deep. " : "";
+    const barred = Object.keys(bars).length ? "Barriers you marked are in the way. " : "";
+    box.innerHTML = `<b>You cannot get there right now</b>${stuck}${blocked ? `Too deep for ${who}: ${esc(blocked)}. ` : barred ? "" : "There is no connected route between A and B. "}${barred}${blocked ? "Wait for the water to drop, or ask for help." : "Ask for help."}` + helpLinks(A);
+  } else {
+    box.className = "result";
+    const extra = dry ? Math.round(now.len - dry.len) : 0;
+    box.innerHTML = `<b>You can get there: ${(now.len / 1000).toFixed(2)} km</b>` + (extra > 5 ? `This way goes round the deep water. It is ${extra} m longer than usual.` : blocked ? "This way stays out of the deep water and is no longer than usual." : Object.keys(bars).length ? "No marked water on your way. It avoids the barriers you marked." : "No marked water on your way.");
+    box.innerHTML += `<small class="caveat">This avoids only the water and barriers on this map. Other streets may be flooded too.${LIM[mode].noSteps ? (isDemo && !demoDetail ? " The demo map has no data on steps or kerbs." : " Kerbs, slopes and many surfaces are not checked.") : ""}${gap ? ` The dotted part, ${Math.round(gap)} m from your pin to the road, is not checked.` : ""}</small>`;
+    $("steps").innerHTML = directions(G, now).map(s => `<li>${esc(s.text)} <span>${Math.max(1, Math.round(s.m))} m</span></li>`).join("") + "<li>Arrive at your destination</li>";
+  }
+  const rate = Number($("rise").value);
+  $("riseVal").textContent = rate + " cm per hour";
+  if (!rate || !all.length) $("leave").innerHTML = `<p>${rate ? "Mark some water first." : "Move the slider to see how long you have."}</p>`;
+  else {
+    const lb = leaveBy(G, S, T, closed(LIM[mode]), LIM[mode], SPEED[mode], rate), m = lb.minutes, span = m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`;
+    $("leave").innerHTML = lb.state === "closed" ? `<div class="result stop"><b>Too late to set off</b>The way would close before you arrive.</div>`
+      : lb.state === "open" ? `<p>You can still get through for at least ${Math.round(m / 60)} hours.</p>`
+      : `<div class="result stop"><b>Leave within ${span}</b>Leave any later and the way closes before you arrive.</div>`;
+    // the line drawn now may go under before every other way does
+    const line = now && lb.state !== "closed" ? routeLeaveBy(G, now.edges, closed(LIM[mode]), LIM[mode], SPEED[mode], rate) : null;
+    if (line && line.state === "closed") $("leave").innerHTML += `<p><b>The blue line would flood before you finish it.</b> Look for another way, or do not go.</p>`;
+    else if (line && line.state === "closing" && line.minutes < m) $("leave").innerHTML += `<p><b>For the blue line, leave within ${Math.max(1, line.minutes)} min.</b> After that, check the map again for another way.</p>`;
+    $("leave").innerHTML += `<p class="caveat">A rough estimate: it assumes every marked flood rises at the same steady speed.</p>`;
+  }
+}
+
+const HINTS = {bar: "Tap the spot on a road that is blocked, for example steps or a broken kerb.", flood: "Tap a road on the map to put water on it. The blue line is your way round.", A: "Tap the map where you are starting.", B: "Tap the map where you want to go."};
+function setTool(t) { tool = t; $("hint").textContent = HINTS[t]; $("barOpts").hidden = t !== "bar"; $("waterOpts").hidden = t === "bar"; document.querySelectorAll("#tools .tool").forEach(b => b.setAttribute("aria-checked", b.dataset.t === t)); }
+function setMode(k) { mode = k; document.querySelectorAll("#modes .mode").forEach(b => b.setAttribute("aria-checked", b.dataset.k === k)); update(); }
+
+function onMapClick(ev) {
+  if (!G) { say("Load an area first."); return; }
+  const ll = [ev.latlng.lat, ev.latlng.lng];
+  if (roadDistance(G, ll) > 80) { say("That is far from any loaded road. Click closer to a road."); return; }
+  say("");
+  if (tool === "A") { A = ll; if (!B) setTool("B"); }
+  else if (tool === "B") { B = ll; }
+  else if (tool === "bar") { const at = snap(G, ll); barriers.push({lat: at[0], lon: at[1], all: $("barWho").value === "1"}); }
+  else floods.push({lat: ll[0], lon: ll[1], r: Number($("rad").value), cm: Number($("cm").value), v: Number($("flow").value), t: Date.now()});
+  update();
+}
+
+// RiverWatch summary. The full page is riverwatch.html. Only shown near the area it was trained on.
+
+function init() {
+  map = L.map("map", {zoomControl: false}).setView([-6.115, 106.79], 14);
+  L.control.zoom({position: "bottomright"}).addTo(map);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {attribution: "&copy; OpenStreetMap contributors", maxZoom: 19}).addTo(map);
+  layer = L.layerGroup().addTo(map); pins = L.layerGroup().addTo(map);
+  if ("ResizeObserver" in window) new ResizeObserver(() => map.invalidateSize()).observe($("map"));
+  buildModes();
+  document.querySelectorAll("#tools .tool").forEach(b => b.onclick = () => setTool(b.dataset.t));
+  $("cm").oninput = () => $("cmVal").textContent = $("cm").value + " cm";
+  $("rad").oninput = () => $("radVal").textContent = $("rad").value + " m";
+  $("searchForm").onsubmit = e => { e.preventDefault(); search($("q").value); };
+  $("here").onclick = () => { const c = map.getCenter(); loadArea(c.lat, c.lng); };
+  $("demo").onclick = loadDemo;
+  map.on("click", onMapClick);
+  $("map").addEventListener("keydown", e => { if (e.key === "Enter" && e.target === $("map")) onMapClick({latlng: map.getCenter()}); });
+  document.addEventListener("fw:limits", () => { buildModes(); update(); });
+  document.addEventListener("fw:theme", () => update());
+  document.addEventListener("fw:lang", () => { if (!$("live").hidden) showLive(); update(); });
+  $("centre").onclick = () => { const c = map.getCenter(); onMapClick({latlng: c}); };
+  $("swap").onclick = () => { [A, B] = [B, A]; update(); };
+  $("gps").onclick = () => {
+    if (!navigator.geolocation) return say("This browser cannot share a location.");
+    say("Finding you…");
+    navigator.geolocation.getCurrentPosition(async p => {
+      const at = [p.coords.latitude, p.coords.longitude];
+      if (!G || roadDistance(G, at) > 80) await loadArea(at[0], at[1], null);
+      if (G) { A = at; setTool("B"); map.setView(at, 17); say("A is at your location. Set B."); update(); }
+    }, () => say("Location is off or was refused. Click the map to set A instead."), {enableHighAccuracy: true, timeout: 12000});
+  };
+  $("destForm").onsubmit = async e => {
+    e.preventDefault();
+    const q = $("dest").value.trim();
+    if (!q || !here) return say("Load an area first, then type a destination.");
+    say("Searching nearby…");
+    try {
+      const [la, lo] = here, d = .015, box = [lo - d, la + d, lo + d, la - d].join(",");
+      const r = await (await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&bounded=1&viewbox=${box}&q=${encodeURIComponent(q)}`)).json();
+      if (!r.length) return say("Nothing by that name in this area. Click the map instead.");
+      const at = [Number(r[0].lat), Number(r[0].lon)];
+      if (roadDistance(G, at) > 120) return say("That place is too far from a loaded road.");
+      B = at; say(""); update();
+    } catch (err) { say("Search needs a connection. Click the map instead."); }
+  };
+  $("share").onclick = async () => {
+    const link = location.href.split("#")[0] + "#" + encode();
+    try { await navigator.clipboard.writeText(link); say("Link copied. Anyone who opens it sees your A, B and marks."); }
+    catch (e) { window.prompt(FW.tr("Copy this link"), link); }
+  };
+  $("rise").oninput = update;
+  document.querySelectorAll(".depths button").forEach(b => b.onclick = () => { $("cm").value = b.dataset.cm; $("cm").dispatchEvent(new Event("input", {bubbles: true})); });
+  $("whatsapp").onclick = () => { const text = [...$("steps").children].map((li, i) => `${i + 1}. ${li.textContent}`).join("\n"); if (text) window.open("https://wa.me/?text=" + encodeURIComponent(FW.tr("Clearway directions (avoids marked water and barriers only)") + "\n" + text), "_blank", "noopener"); else say("There is no route to send yet."); };
+  $("copytext").onclick = async () => {
+    const lis = [...document.querySelectorAll("#steps li")].map((l, k) => `${k + 1}. ${l.textContent}`);
+    if (!lis.length) return say("There is no route to copy yet.");
+    const text = `Clearway, ${FW.tr(FW.limits()[mode].name)}, ${FW.tr("made")} ${when(Date.now())}. ${FW.tr("Check the street yourself.")}\n${lis.join("\n")}`;
+    try { await navigator.clipboard.writeText(text); say("Directions copied. Paste them into a message."); }
+    catch (e) { window.prompt(FW.tr("Copy the directions"), text); }
+  };
+  $("speak").onclick = () => {
+    if (!("speechSynthesis" in window)) return;
+    if (speechSynthesis.speaking) { speechSynthesis.cancel(); return; }
+    const steps = [...document.querySelectorAll("#steps li")].map(li => li.textContent.replace(/ m$/, " " + FW.tr("metres")) + ".");
+    const u = new SpeechSynthesisUtterance([FW.tr(FW.limits()[mode].name) + ".", ...[...$("result").childNodes].filter(n => !n.classList || !n.classList.contains("row")).map(n => n.textContent.replace(/([^.!?])$/, "$1.")), ...steps].join(" "));
+    u.lang = FW.locale();
+    speechSynthesis.speak(u);
+  };
+  const linked = decode(location.hash), last = lastState();
+  if (linked) { history.replaceState(null, "", location.pathname); openShared(linked, last, "Opened from a shared link. Check other people's flood marks before you rely on them."); }
+  else if (last) openState(last, "Restored your last map.");
+  else loadDemo();
+  window.addEventListener("hashchange", () => { const st = decode(location.hash); if (st) openShared(st, lastState(), "Opened from a shared link."); });
+}
+init();
+</script>
+<script src="floodtext.js"></script>
+</body>
+</html>

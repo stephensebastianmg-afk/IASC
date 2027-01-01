@@ -3,260 +3,222 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
 <title>Clearway: can you get through?</title>
-<meta name="description" content="Flood-aware routes for wheelchair users and pedestrians in North Jakarta.">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<meta name="description" content="Flood-aware routes for wheelchair users and pedestrians in any mapped neighbourhood.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Big+Shoulders+Display:wght@700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="theme.css">
+<script src="site.js"></script>
+<script src="i18n.js"></script>
 <style>
-:root{--ink:#0e2230;--muted:#4d6170;--line:#d6e1e8;--bg:#eef3f6;--route:#1d5fd1;--bad:#c62828;--wet:#e8a317}
-*{box-sizing:border-box}
-body{margin:0;font:17px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;color:var(--ink);background:var(--bg);display:flex;flex-direction:column;height:100vh}
-.top{background:var(--ink);color:#fff;padding:12px 24px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
-.brand{font-weight:700;font-size:1.4rem;letter-spacing:.02em;margin-right:14px}
-.tag{color:#9fb3c0}
-.chips span{display:inline-block;margin-left:8px;padding:3px 12px;border:1px solid #3b556a;border-radius:99px;font-size:.85rem;color:#cfe0ea}
-.strip{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:14px 24px 0}
-.mode{text-align:left;padding:12px 16px;border:2px solid var(--line);border-radius:12px;background:#fff;font:inherit;color:var(--ink);cursor:pointer}
-.mode[aria-checked=true]{border-color:var(--route);box-shadow:0 0 0 3px #d9e6fb}
-.mname{display:block;font-weight:700}
-.mstat{display:block;font-size:1.4rem;font-weight:700;line-height:1.3}
-.mstat.ok{color:var(--route)}.mstat.no{color:var(--bad)}
-.msub{display:block;font-size:.85rem;color:var(--muted)}
-.app{flex:1;display:flex;gap:14px;padding:14px 24px 24px;min-height:0}
-.mapwrap{flex:1;position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line);min-height:320px}
-#map{position:absolute;inset:0}
-.legend{position:absolute;left:12px;bottom:12px;z-index:1000;background:#fff;border-radius:10px;padding:8px 12px;font-size:.85rem;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 14px;max-width:calc(100% - 24px)}
-.legend i{display:inline-block;width:24px;height:6px;border-radius:3px;margin-right:6px;vertical-align:middle}
-aside{width:400px;overflow:auto;display:flex;flex-direction:column;gap:14px}
-.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px}
-h2{font-size:.9rem;letter-spacing:.07em;text-transform:uppercase;margin:0 0 10px;color:var(--muted)}
-p{margin:0 0 8px;color:var(--muted)}
-.alert{padding:12px 16px;border-radius:14px;border:2px solid var(--line);background:#fff;color:var(--ink)}
-.alert b{display:block}
-.alert.warn{border-color:var(--wet);background:#fff6e0}
-.alert small{display:block;color:var(--muted);margin-top:4px;font-size:.85rem;line-height:1.4}
-.result{padding:12px 14px;border-left:8px solid var(--route);background:var(--bg);color:var(--ink);border-radius:0 8px 8px 0}
-.result.stop{border-color:var(--bad)}
-.result b{display:block;font-size:1.3rem;margin-bottom:2px}
-.ghost{margin:10px 0;padding:8px 14px;border:2px solid var(--ink);border-radius:8px;background:#fff;font:inherit;font-weight:700;cursor:pointer}
-.steps{margin:0;padding-left:22px;max-height:210px;overflow:auto}
-.steps li{padding:3px 0}.steps span{color:var(--muted);white-space:nowrap}
-.sim label{display:block;font-weight:700;margin-top:6px}
-.sim select{width:100%;padding:9px;border:2px solid var(--line);border-radius:8px;font:inherit;background:#fff}
-.sim input{width:100%;accent-color:var(--route)}
-.report{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}
-.report input{width:22px;height:22px;flex:none;margin-top:3px}
-.report small{display:block;color:var(--muted)}
-.foot{font-size:.85rem}
-.pin{width:30px;height:30px;border-radius:50%;background:var(--ink);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;border:3px solid #fff;box-shadow:0 1px 6px #0006}
-:focus-visible{outline:3px solid var(--route);outline-offset:2px}
-@media(max-width:900px){body{height:auto}.strip{grid-template-columns:1fr;padding:12px 14px 0}.app{flex-direction:column;padding:12px 14px 20px}.mapwrap{height:55vh;flex:none}aside{width:100%}.top{padding:12px 14px}}
+.wrap{max-width:1180px;margin:0 auto;padding:0 28px}
+.hero{display:grid;grid-template-columns:1.1fr .9fr;gap:56px;align-items:center;padding:44px 0 90px}
+h1{font-family:var(--display);font-weight:900;font-size:clamp(3.8rem,8vw,7rem);line-height:.98;margin:0 0 22px;text-wrap:balance}
+.lede{font-size:1.25rem;max-width:34ch;margin:0 0 28px}
+.depthctl{margin:0 0 18px}
+.depthctl label{display:flex;justify-content:space-between;align-items:baseline;font-weight:700}
+.depthctl output{font-family:var(--display);font-weight:800;font-size:2.4rem;line-height:1}
+input[type=range]{width:100%;height:36px;accent-color:var(--water);margin:4px 0 0}
+.who{list-style:none;margin:0;padding:0;border-top:2px solid var(--ink)}
+.who li{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.who b{display:block;font-size:1.1rem}
+.who small{color:var(--muted)}
+.pill{font-family:var(--display);font-weight:800;font-size:1.5rem;min-width:9ch;text-align:center;padding:2px 14px;border:2px solid var(--water);color:var(--water);background:var(--panel);border-radius:3px}
+.pill.no{border-color:var(--bad);background:var(--bad);color:#fff}
+.note{font-size:.95rem;color:var(--muted);margin:14px 0 26px;max-width:52ch}
+.gauge{width:100%;height:auto;display:block;max-height:min(640px,72vh)}
+@media(min-width:701px) and (max-height:820px){h1{font-size:4.2rem!important}}
+.gauge text{font-family:var(--display)}
+
+.wave{display:block;width:100%;height:64px;margin-bottom:-1px}
+.wave path{fill:var(--deep)}
+.wave.flip{transform:scaleY(-1);margin:-1px 0 0}
+.how{background:var(--deep);color:var(--on-deep);padding:30px 0 40px}
+.how h2,.limits h2{font-family:var(--display);font-weight:900;font-size:clamp(2.8rem,6vw,4.6rem);line-height:.95;margin:0 0 20px}
+.howtop{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center;margin-bottom:46px}
+.howtop p{color:var(--on-deep-muted);max-width:44ch;margin:0}
+.diagram{width:100%;height:auto}
+.diagram text{font-family:var(--display)}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:40px;list-style:none;margin:0;padding:0}
+.steps li{border-top:4px solid var(--wet);padding-top:18px}
+.steps .n{font-family:var(--display);font-weight:900;font-size:4.6rem;line-height:1;color:var(--wet);display:block}
+.steps h3{font-family:var(--display);font-weight:800;font-size:1.9rem;line-height:1.05;margin:6px 0 10px}
+.steps p{margin:0;max-width:34ch;color:var(--on-deep-muted)}
+
+.limits{padding:60px 0 84px}
+.limits .grid{display:grid;grid-template-columns:.8fr 1.2fr;gap:56px}
+.limits h2{margin-bottom:0}
+.limits ul{list-style:none;margin:0;padding:0}
+.limits li{padding:0 0 22px;margin:0 0 22px;border-bottom:1px solid var(--line)}
+.limits li:last-child{border:0;margin:0;padding:0}
+.limits b{display:block;font-size:1.2rem}
+.limits span{color:var(--muted)}
+.go{background:var(--wet);color:#10202b;padding:64px 0}
+.go .wrap{display:flex;justify-content:space-between;align-items:center;gap:28px;flex-wrap:wrap}
+.go h2{font-family:var(--display);font-weight:900;font-size:clamp(2.4rem,5vw,3.8rem);line-height:1;margin:0}
+.go .btn{background:#10202b;color:#fff;border-color:#10202b;padding:13px 24px;font-size:1.05rem}
+.go .btn:hover{background:#0a6c9a;border-color:#0a6c9a;color:#fff}
+.go .btn.alt{background:transparent;color:#10202b}
+.go .btn.alt:hover{background:#10202b;color:#fff}
+.btns{display:flex;gap:12px;flex-wrap:wrap}
+footer{padding:26px 0 40px;font-size:.95rem;color:var(--muted)}
+@media(max-width:900px){
+  .hero{grid-template-columns:1fr;gap:28px;padding-bottom:56px}
+  .howtop,.steps,.limits .grid{grid-template-columns:1fr;gap:30px}
+  .gauge{max-height:340px}
+  .gauge #limits text{font-size:29px}
+  .gauge #ticks text{font-size:32px}
+  .hero>div{display:contents}
+  .hero>div>*{order:3;margin-top:0}.hero h1{order:0}.hero .lede{order:1}.hero .gauge{order:2}
+  .hero .btn{justify-self:start}
+  .wrap{padding:0 18px}
+}
 </style>
 </head>
-<body>
-<header class="top">
-  <div><span class="brand">Clearway</span><span class="tag">Can you get through?</span></div>
-  <div class="chips"><span>Prototype</span><span>Pluit, North Jakarta</span></div>
-</header>
-<section class="strip" id="modes" role="radiogroup" aria-label="Travel mode"></section>
-<div class="app">
-  <div class="mapwrap">
-    <div id="map" role="application" aria-label="Map with route"></div>
-    <div class="legend"><span><i style="background:#1d5fd1"></i>Your route</span><span><i style="background:#c62828"></i>Too deep for you</span><span><i style="background:#e8a317"></i>Wet, still passable</span></div>
-  </div>
-  <aside>
-    <div class="alert" id="alert" hidden></div>
-    <div class="card">
-      <h2>Your route</h2>
-      <div class="result" id="result" aria-live="polite">Loading map…</div>
-      <button type="button" class="ghost" id="speak">Read aloud</button>
-      <ol class="steps" id="steps"></ol>
-    </div>
-    <div class="card">
-      <h2>Add a flood</h2>
-      <div class="sim">
-        <label for="simStreet">Street</label><select id="simStreet"></select>
-        <label for="simCm">Water depth: <span id="simVal">0 cm</span></label>
-        <input type="range" id="simCm" min="0" max="60" step="5" value="0">
+<body data-page="home">
+<div id="site-header"></div>
+
+<main>
+<div class="wrap">
+  <section class="hero" aria-labelledby="h">
+    <div>
+      <h1 id="h">Can you get through?</h1>
+      <p class="lede">Flood-aware routes for wheelchair users and pedestrians in Pluit and Penjaringan. Move the water slider and see who it stops.</p>
+      <p style="margin:0 0 18px"><a class="btn main" href="app.html">Open the map</a></p>
+      <div class="depthctl">
+        <label for="depth">Water on the road <output id="out" for="depth">0 cm</output></label>
+        <input id="depth" type="range" min="0" max="60" step="1" value="0">
       </div>
-      <h2 style="margin-top:16px">Or try an example message</h2>
-      <p>Example messages written for this demo and read by an LLM. They are not live reports.</p>
-      <div id="reports"></div>
+      <ul class="who" id="who" aria-live="polite"></ul>
+      <p class="note">The default limits are our own assumptions, not measured standards. You can change them under Depth limits.</p>
     </div>
-    <div class="card">
-      <h2>About this demo</h2>
-      <p>Depth limits come from our interviews in North Jakarta (10 wheelchair users and caregivers, 10 pedestrians). They are assumptions, not measured standards. A flood applies to a whole street at once.</p>
-      <p class="foot">Map data © OpenStreetMap contributors. Built by Northshore Mobility for the International AI Startup Challenge.</p>
-    </div>
-  </aside>
+    <svg class="gauge" id="gauge" viewBox="0 0 540 600" role="img" aria-label="A staff gauge from 0 to 60 centimetres. Water rises up it and passes the depth limit of each traveller.">
+      <defs>
+        <clipPath id="board"><rect x="40" y="20" width="120" height="540"/></clipPath>
+        <pattern id="wave" width="40" height="12" patternUnits="userSpaceOnUse"><path d="M0 6 Q10 0 20 6 T40 6" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="2"/></pattern>
+      </defs>
+      <rect x="40" y="20" width="120" height="540" fill="#fbfbf8" style="stroke:var(--ink)" stroke-width="3"/>
+      <g id="ticks"></g>
+      <g clip-path="url(#board)"><rect id="water" x="40" y="560" width="120" height="0" fill="#0a6c9a" fill-opacity=".82"/><rect id="surf" x="40" y="560" width="120" height="12" fill="url(#wave)"/></g>
+      <g id="limits"></g>
+      <rect x="40" y="20" width="120" height="540" fill="none" style="stroke:var(--ink)" stroke-width="3"/>
+      <rect x="20" y="556" width="160" height="14" style="fill:var(--ink)"/>
+    </svg>
+  </section>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<svg class="wave" viewBox="0 0 1440 64" preserveAspectRatio="none" aria-hidden="true"><path d="M0 34C180 4 360 64 540 34S900 4 1080 34s240 24 360-6V64H0z"/></svg>
+<section class="how" id="how">
+  <div class="wrap">
+    <div class="howtop">
+      <div>
+        <h2>Water looks different from a wheelchair.</h2>
+        <p>The same flood can be a puddle to one traveller and a wall to another. Clearway plans around that, for each person.</p>
+      </div>
+      <svg class="diagram" viewBox="0 0 420 300" role="img" aria-label="A street grid. A flood covers the straight route from A to B, so the route goes around it.">
+        <g stroke="#eaf2f6" stroke-opacity=".28" stroke-width="3" fill="none"><path d="M50 20V280M150 20V280M250 20V280M350 20V280M30 60H370M30 150H370M30 240H370"/></g>
+        <path d="M200 100c24-6 46 8 50 34 6 26-8 52-36 58-30 8-58-8-62-36-4-26 14-50 48-56z" fill="#52b6e6" fill-opacity=".45" stroke="#52b6e6" stroke-width="2"/>
+        <text x="200" y="146" text-anchor="middle" font-size="19" font-weight="800" fill="#eaf2f6">Too deep</text>
+        <text x="200" y="166" text-anchor="middle" font-size="15" font-weight="700" fill="#eaf2f6">for a wheelchair</text>
+        <path d="M50 150H350" stroke="#ff7a6d" stroke-width="3" stroke-dasharray="9 7" fill="none"/>
+        <path d="M50 150V60H350V150" stroke="#f2c230" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+        <g font-weight="900" font-size="20" text-anchor="middle"><circle cx="50" cy="150" r="17" fill="#f2c230"/><text x="50" y="157" fill="#10202b">A</text><circle cx="350" cy="150" r="17" fill="#f2c230"/><text x="350" y="157" fill="#10202b">B</text></g>
+      </svg>
+    </div>
+    <ol class="steps">
+      <li><span class="n">1</span><h3>Pick a place</h3><p>Start in Pluit, or search another area. Clearway loads its streets and paths from OpenStreetMap.</p></li>
+      <li><span class="n">2</span><h3>Mark the water</h3><p>Click a road where it is flooded, then set the depth and how far the water spreads. One spot, not the whole street.</p></li>
+      <li><span class="n">3</span><h3>Get a route that fits</h3><p>Each traveller gets turn-by-turn directions that stay under their depth limit, and a link to send to someone else. If no route exists, it says so.</p></li>
+    </ol>
+  </div>
+</section>
+<svg class="wave flip" viewBox="0 0 1440 64" preserveAspectRatio="none" aria-hidden="true"><path d="M0 34C180 4 360 64 540 34S900 4 1080 34s240 24 360-6V64H0z"/></svg>
+
+<section class="wrap" aria-labelledby="more" style="padding-top:50px">
+  <h2 id="more" style="font-family:var(--display);font-weight:900;font-size:clamp(2.6rem,5vw,4rem);line-height:1;margin:0 0 24px">More than a route</h2>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:32px">
+    <div style="border-top:4px solid var(--ink)"><h3 style="margin:12px 0 6px">Moving water</h3><p style="margin:0;color:var(--muted)">Even shallow water can knock you over when it is moving. Tell the map if it is flowing, and it becomes more careful.</p></div>
+    <div style="border-top:4px solid var(--ink)"><h3 style="margin:12px 0 6px">When to leave</h3><p style="margin:0;color:var(--muted)">If the water is still rising, see how long you have before your way through closes.</p></div>
+    <div style="border-top:4px solid var(--ink)"><h3 style="margin:12px 0 6px"><a href="plan.html">Who's trapped</a></h3><p style="margin:0;color:var(--muted)">Your street can be dry and you can still be stuck. See where that happens.</p></div>
+  </div>
+</section>
+
+<section class="limits" id="limits">
+  <div class="wrap grid">
+    <h2>What it can't do yet</h2>
+    <ul>
+      <li><b>Floods are mostly entered by hand.</b><span>In Jakarta it also asks PetaBencana for flooded areas, but that service does not always answer, and it reports whole neighbourhoods. A road with no mark is not proven dry. Check the street yourself.</span></li>
+      <li><b>The default depth limits are assumptions.</b><span>They are our own choices, not measured standards, which is why you can change them.</span></li>
+      <li><b>River warnings are not street warnings.</b><span>RiverWatch looks at river flow, not flooding on a street. The Jakarta model raises many false alarms, and the other cities show a forecast comparison that has not been tested against real floods. Neither is an official warning.</span></li>
+      <li><b>Maps can be incomplete.</b><span>Routes are only as good as the OpenStreetMap data for that area, and unnamed paths show up as "Unnamed path".</span></li>
+    </ul>
+  </div>
+</section>
+
+<section class="go">
+  <div class="wrap">
+    <h2>Check a route before you leave.</h2>
+    <div class="btns"><a class="btn" href="app.html">Open the map</a><a class="btn alt" href="riverwatch.html">See RiverWatch</a><a class="btn alt" href="lab.html">See the tests</a></div>
+  </div>
+</section>
+</main>
+<footer><div class="wrap">Prototype by Northshore Mobility. Map data © OpenStreetMap contributors.</div></footer>
+
 <script>
-// Depth (cm) at which each traveller is blocked. Edit these to match your interviews.
-const LIMITS = {
-  wheelchair: {cm: 5, name: "Wheelchair", sub: "Blocked at 5 cm of water"},
-  walkingCautious: {cm: 10, name: "Walking, cautious", sub: "Elderly or with a child: 10 cm"},
-  walking: {cm: 40, name: "Walking", sub: "About knee height: 40 cm"}
-};
+const MAX = 60, TOP = 20, H = 540, PX = H / MAX, FLOOR = TOP + H, NS = "http://www.w3.org/2000/svg";
 const $ = id => document.getElementById(id);
-let R, E, REPORTS, adj, S, T, map, layer, mode = "wheelchair", speech = "";
+const el = (tag, attrs, parent, text) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; parent.appendChild(e); return e; };
+const y = cm => FLOOR - cm * PX;
+let depth = 0;
 
-function buildGraph() {
-  adj = new Map();
-  E.forEach((e, i) => {
-    for (const [a, b] of [[e.u, e.v], [e.v, e.u]]) {
-      if (!adj.has(a)) adj.set(a, []);
-      adj.get(a).push({to: b, i});
-    }
+// Gauge markings: a block every 5 cm like a real staff gauge, numerals every 10.
+for (let cm = 0; cm < MAX; cm += 5) if ((cm / 5) % 2 === 0) el("rect", {x: 40, y: y(cm + 5), width: 44, height: 5 * PX, fill: "#10202b"}, $("ticks"));
+for (let cm = 10; cm <= MAX; cm += 10) {
+  el("line", {x1: 40, x2: 160, y1: y(cm), y2: y(cm), stroke: "#10202b", "stroke-width": 2}, $("ticks"));
+  el("text", {x: 150, y: y(cm) + 24, "text-anchor": "end", "font-size": 26, "font-weight": 800, fill: "#10202b"}, $("ticks"), cm);
+}
+// Limit lines run out to the right with the traveller's name. They follow the saved depth limits.
+function drawLimits() {
+  $("limits").innerHTML = "";
+  const L = Object.values(FW.limits()).sort((a, b) => a.cm - b.cm);
+  let prevY = Infinity;
+  L.forEach(l => {
+    const yy = y(l.cm), ly = Math.min(yy + 7, prevY - 28); prevY = ly;
+    const g = el("g", {}, $("limits"));
+    el("line", {x1: 40, x2: 215, y1: yy, y2: yy, style: "stroke:var(--bad)", "stroke-width": 3, "stroke-dasharray": "8 5"}, g);
+    el("text", {x: 226, y: ly, "font-size": 23, "font-weight": 800, style: "fill:var(--bad)"}, g, `${l.name}, ${l.cm} cm`);
   });
 }
-function nearest(lat, lon) {
-  let best = null, bd = Infinity;
-  for (const k in R.nodes) {
-    const d = (R.nodes[k][0] - lat) ** 2 + (R.nodes[k][1] - lon) ** 2;
-    if (d < bd) { bd = d; best = Number(k); }
-  }
-  return best;
+function render(cm) {
+  depth = cm;
+  $("out").textContent = cm + " cm";
+  $("depth").setAttribute("aria-valuetext", cm + " centimetres");
+  const h = cm * PX;
+  $("water").setAttribute("y", FLOOR - h); $("water").setAttribute("height", h);
+  $("surf").setAttribute("y", FLOOR - h - 6); $("surf").style.display = cm ? "" : "none";
+  $("who").innerHTML = Object.values(FW.limits()).map(l => {
+    const no = cm >= l.cm;
+    return `<li><span><b>${l.name}</b><small>${l.sub}</small></span><span class="pill${no ? " no" : ""}">${no ? "Blocked" : "Can pass"}</span></li>`;
+  }).join("");
 }
-// Dijkstra's algorithm: a road is blocked once its water depth reaches the traveller's limit.
-function route(start, goal, depth, limit) {
-  const dist = new Map([[start, 0]]), prev = new Map(), h = [[0, start]];
-  const push = x => { h.push(x); let i = h.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (h[p][0] <= h[i][0]) break; [h[p], h[i]] = [h[i], h[p]]; i = p; } };
-  const pop = () => { const top = h[0], last = h.pop(); if (h.length) { h[0] = last; let i = 0; for (;;) { let c = 2 * i + 1; if (c >= h.length) break; if (c + 1 < h.length && h[c + 1][0] < h[c][0]) c++; if (h[i][0] <= h[c][0]) break; [h[i], h[c]] = [h[c], h[i]]; i = c; } } return top; };
-  while (h.length) {
-    const [d, n] = pop();
-    if (d > dist.get(n)) continue;
-    if (n === goal) break;
-    for (const {to, i} of adj.get(n) || []) {
-      if ((depth[i] || 0) >= limit) continue;
-      const nd = d + E[i].len;
-      if (nd < (dist.get(to) ?? Infinity)) { dist.set(to, nd); prev.set(to, [n, i]); push([nd, to]); }
-    }
-  }
-  if (!dist.has(goal)) return null;
-  const used = [];
-  for (let n = goal; n !== start;) { const [p, i] = prev.get(n); used.push(i); n = p; }
-  return {len: dist.get(goal), edges: used.reverse()};
-}
-// Turn a list of road pieces into "street, metres" steps, merging pieces with the same name.
-function steps(edges) {
-  const out = [];
-  edges.forEach(i => {
-    const n = E[i].name || "Unnamed path", last = out[out.length - 1];
-    if (last && last.n === n) last.m += E[i].len; else out.push({n, m: E[i].len});
-  });
-  return out;
-}
-const pin = (ll, t, txt) => L.marker(ll, {icon: L.divIcon({className: "", html: `<div class="pin">${t}</div>`, iconSize: [30, 30], iconAnchor: [15, 15]})}).bindTooltip(txt);
+$("depth").oninput = e => { stopIntro(); render(Number(e.target.value)); };
+document.addEventListener("fw:limits", () => { drawLimits(); render(depth); });
+drawLimits(); render(0);
 
-function update() {
-  const depth = {}, picked = REPORTS.filter((r, k) => $("r" + k).checked);
-  const sim = {street: $("simStreet").value, depth_cm: Number($("simCm").value)};
-  $("simVal").textContent = sim.depth_cm + " cm";
-  if (sim.depth_cm > 0 && sim.street) picked.push(sim);
-  picked.forEach(r => E.forEach((e, i) => { if (e.name === r.street && r.depth_cm > (depth[i] || 0)) depth[i] = r.depth_cm; }));
-
-  const dry = route(S, T, {}, 1), res = {};
-  for (const k in LIMITS) {
-    res[k] = route(S, T, depth, LIMITS[k].cm);
-    const el = document.querySelector(`#modes [data-k="${k}"] .mstat`);
-    el.className = "mstat " + (res[k] ? "ok" : "no");
-    el.textContent = res[k] ? (res[k].len / 1000).toFixed(2) + " km" : "No safe route";
-  }
-  const lim = LIMITS[mode].cm, now = res[mode];
-  const blocked = [...new Set(picked.filter(r => r.depth_cm >= lim && r.street).map(r => r.street))];
-  layer.clearLayers();
-  for (const i in depth) L.polyline(E[i].line, {color: depth[i] >= lim ? "#c62828" : "#e8a317", weight: 6}).bindTooltip(`${E[i].name}: ${depth[i]} cm`).addTo(layer);
-  if (now) {
-    const pts = now.edges.flatMap(i => E[i].line);
-    L.polyline(pts, {color: "#fff", weight: 12}).addTo(layer);
-    L.polyline(pts, {color: "#1d5fd1", weight: 7}).addTo(layer);
-  }
-  pin(R.nodes[S], "A", R.start[0]).addTo(layer); pin(R.nodes[T], "B", R.goal[0]).addTo(layer);
-  map.fitBounds(L.latLngBounds(now ? now.edges.flatMap(i => E[i].line) : [R.nodes[S], R.nodes[T]]), {padding: [50, 50]});
-
-  const box = $("result"), who = LIMITS[mode].name.toLowerCase(), names = blocked.join(", ");
-  if (!now) {
-    box.className = "result stop";
-    box.innerHTML = `<b>No safe route right now</b>${names ? `Too deep for ${who}: ${names}. ` : ""}Wait for the water to drop, or ask someone nearby for help.`;
-    $("steps").innerHTML = "";
-  } else {
-    box.className = "result";
-    const extra = dry ? Math.round(now.len - dry.len) : 0;
-    box.innerHTML = `<b>Route found: ${(now.len / 1000).toFixed(2)} km</b>` +
-      (names ? `Avoid ${names}: too deep for ${who}. ` : "No flood on your route yet. ") +
-      (extra > 5 ? `${extra} m longer than on a dry day.` : "Same length as on a dry day.");
-    $("steps").innerHTML = steps(now.edges).map(s => `<li>${s.n} <span>${Math.round(s.m)} m</span></li>`).join("");
-  }
-  speech = `${LIMITS[mode].name}. ${box.textContent}`;
-}
-
-async function riverwatch() {
-  const box = $("alert");
-  try {
-    const M = await fetch("riverwatch.json").then(r => r.json());
-    const q = `latitude=${M.lat}&longitude=${M.lon}&timezone=auto`;
-    const [rain, flow] = await Promise.all([
-      fetch(`https://api.open-meteo.com/v1/forecast?${q}&daily=precipitation_sum&past_days=7&forecast_days=1`).then(r => r.json()),
-      fetch(`https://flood-api.open-meteo.com/v1/flood?${q}&daily=river_discharge&past_days=7&forecast_days=2`).then(r => r.json())
-    ]);
-    const rp = rain.daily.precipitation_sum, rd = rain.daily.time, fm = {}, sum = a => a.reduce((x, y) => x + y, 0);
-    flow.daily.time.forEach((d, i) => fm[d] = flow.daily.river_discharge[i]);
-    let x = null, day = null;
-    for (let i = rd.length - 1; i >= 6; i--) {
-      const f = fm[rd[i]], s7 = rp.slice(i - 6, i + 1);
-      if (Number.isFinite(f) && s7.every(Number.isFinite)) { x = [rp[i], sum(rp.slice(i - 2, i + 1)), sum(s7), f]; day = rd[i]; break; }
-    }
-    if (!x) throw new Error("no data");
-    // Same logistic regression as the RiverWatch notebook: standardise, weight, add intercept, squash.
-    const z = x.reduce((a, v, k) => a + M.coef[k] * (v - M.mean[k]) / M.std[k], M.intercept);
-    const score = 1 / (1 + Math.exp(-z)), warn = score > M.cutoff;
-    box.className = "alert" + (warn ? " warn" : "");
-    box.innerHTML = `<b>RiverWatch: ${warn ? "high river flow likely tomorrow" : "no high-flow warning for tomorrow"}</b>${warn ? "Check your route before you leave. " : ""}<small>Risk score ${score.toFixed(2)} (warns above ${M.cutoff}), from rain and river data for ${day}. Prototype: predicts river flow, not street flooding. Not an official warning.</small>`;
-  } catch (err) {
-    box.className = "alert";
-    box.innerHTML = "<small>RiverWatch could not load. It needs riverwatch.json next to index.html and an internet connection.</small>";
-  }
-  box.hidden = false;
-}
-
-function setMode(k) {
-  mode = k;
-  document.querySelectorAll("#modes .mode").forEach(b => b.setAttribute("aria-checked", b.dataset.k === k));
-  update();
-}
-
-async function init() {
-  try {
-    [R, REPORTS] = await Promise.all([fetch("roads.json").then(r => r.json()), fetch("examples.json").then(r => r.json())]);
-    E = R.edges;
-  } catch (err) {
-    $("result").textContent = "Could not load roads.json or examples.json. Put both files next to index.html.";
-    return;
-  }
-  buildGraph();
-  S = nearest(R.start[1], R.start[2]); T = nearest(R.goal[1], R.goal[2]);
-  $("modes").innerHTML = Object.entries(LIMITS).map(([k, v]) => `<button type="button" class="mode" role="radio" data-k="${k}" aria-checked="${k === mode}"><span class="mname">${v.name}</span><span class="mstat">…</span><span class="msub">${v.sub}</span></button>`).join("");
-  document.querySelectorAll("#modes .mode").forEach(b => b.onclick = () => setMode(b.dataset.k));
-  $("reports").innerHTML = REPORTS.map((r, k) => `<label class="report"><input type="checkbox" id="r${k}"><span>${r.message}<small>Read as: ${r.street || "street not found"}, ${r.depth_cm} cm</small></span></label>`).join("");
-  const dry = route(S, T, {}, 1), names = new Set(REPORTS.map(r => r.street).filter(Boolean));
-  if (dry) dry.edges.forEach(i => { if (E[i].name) names.add(E[i].name); });
-  $("simStreet").innerHTML = [...names].sort().map(n => `<option>${n}</option>`).join("");
-  map = L.map("map").setView(R.nodes[S], 15);
-  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {attribution: "&copy; OpenStreetMap contributors", maxZoom: 19}).addTo(map);
-  layer = L.layerGroup().addTo(map);
-  REPORTS.forEach((_, k) => $("r" + k).onchange = update);
-  $("simStreet").onchange = update; $("simCm").oninput = update;
-  $("speak").onclick = () => {
-    if (!("speechSynthesis" in window)) return;
-    if (speechSynthesis.speaking) { speechSynthesis.cancel(); return; }
-    speechSynthesis.speak(new SpeechSynthesisUtterance(speech));
+// One-time rise on load to show the gauge moves. Stops the moment you touch it. Skipped for reduced motion.
+let raf = null;
+function stopIntro() { if (raf) cancelAnimationFrame(raf); raf = null; }
+if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  const t0 = performance.now(), end = 8;
+  const step = t => {
+    const p = Math.min((t - t0 - 500) / 1400, 1);
+    if (p > 0) { const v = Math.round(end * (1 - (1 - p) ** 3)); $("depth").value = v; render(v); }
+    raf = p < 1 ? requestAnimationFrame(step) : null;
   };
-  update();
-  riverwatch();
-}
-init();
+  raf = requestAnimationFrame(step);
+} else { $("depth").value = 8; render(8); }
 </script>
 </body>
 </html>

@@ -1,8 +1,8 @@
 [
- {"message": "Jl. Pluit Utara Raya banjir setinggi lutut di dekat taman, motor pada mogok", "street": "Jalan Pluit Utara Raya", "depth_cm": 45},
- {"message": "Jalan Pluit Permai tergenang sekitar mata kaki, masih bisa lewat pelan-pelan", "street": "Jalan Pluit Permai", "depth_cm": 10},
- {"message": "Jalan Pluit Indah Raya banjir setinggi betis, jangan lewat sini", "street": "Jalan Pluit Indah Raya", "depth_cm": 25},
- {"message": "Pluit Barat Raya aman, tidak ada genangan sama sekali", "street": "Jalan Pluit Barat Raya", "depth_cm": 0},
- {"message": "Karang Ayu Barat tergenang sekitar 30 cm", "street": "Jalan Pluit Karang Ayu Barat", "depth_cm": 30},
- {"message": "Water on Jalan Pluit Timur Raya is about knee deep", "street": "Jalan Pluit Timur Raya", "depth_cm": 45}
+ {"message": "Knee-deep water on Pluit Utara Raya near the park, motorbikes are stalling", "street": "Jalan Pluit Utara Raya", "depth_cm": 45},
+ {"message": "Ankle-deep on Pluit Permai, you can still get through slowly", "street": "Jalan Pluit Permai", "depth_cm": 10},
+ {"message": "Water up to the calf on Pluit Indah Raya, do not come this way", "street": "Jalan Pluit Indah Raya", "depth_cm": 25},
+ {"message": "Pluit Barat Raya is fine, no water at all", "street": "Jalan Pluit Barat Raya", "depth_cm": 0},
+ {"message": "About 30 cm of water on Pluit Karang Ayu Barat", "street": "Jalan Pluit Karang Ayu Barat", "depth_cm": 30},
+ {"message": "Water on Pluit Timur Raya is about knee deep", "street": "Jalan Pluit Timur Raya", "depth_cm": 45}
 ]
